@@ -145,26 +145,48 @@ object LocalModelCatalog {
             description = "Llama 3.1 8B Instruct with refusals abliterated out. Reliable multilingual translation, no moralizing. Needs 16 GB RAM."
         ),
         LocalModelInfo(
-            id = "qwen3_8b_heretic",
-            displayName = "Qwen3 8B Heretic (Uncensored)",
-            repoId = "mradermacher/Qwen3-8B-heretic-GGUF",
-            fileName = "Qwen3-8B-heretic.Q4_K_M.gguf",
-            sizeBytes = 5_027_784_480L,
+            id = "dolphin_2_9_llama3_8b",
+            displayName = "Dolphin 2.9 Llama 3 8B (Uncensored, NSFW)",
+            repoId = "bartowski/dolphin-2.9-llama3-8b-GGUF",
+            fileName = "dolphin-2.9-llama3-8b-Q4_K_M.gguf",
+            sizeBytes = 4_920_746_560L,
             minRamGb = 8,
             uncensored = true,
             recommended = false,
-            description = "Strong multilingual Qwen3 8B with the refusal direction abliterated (heretic). Fits ~8–12 GB RAM devices (Q4_K_M)."
+            description = "Classic Dolphin uncensored 8B, long-standing NSFW/mature dialogue favourite. Reliable and refuses little. Fits ~8–12 GB RAM."
         ),
         LocalModelInfo(
-            id = "llama3_1_8b_lexi_uncensored",
-            displayName = "Llama 3.1 8B Lexi Uncensored V2 (NSFW)",
-            repoId = "bartowski/Llama-3.1-8B-Lexi-Uncensored-V2-GGUF",
-            fileName = "Llama-3.1-8B-Lexi-Uncensored-V2-Q4_K_M.gguf",
-            sizeBytes = 4_920_739_104L,
+            id = "qwen2_5_7b_abliterated",
+            displayName = "Qwen2.5 7B Abliterated (Uncensored, Multilingual)",
+            repoId = "mradermacher/Qwen2.5-7B-Instruct-abliterated-GGUF",
+            fileName = "Qwen2.5-7B-Instruct-abliterated.Q4_K_M.gguf",
+            sizeBytes = 4_683_074_560L,
             minRamGb = 8,
             uncensored = true,
             recommended = false,
-            description = "Fine-tuned for explicit/NSFW dialogue and roleplay without refusals. Fits ~8–12 GB RAM devices (Q4_K_M)."
+            description = "Abliterated Qwen2.5 7B with solid multilingual support for Japanese/Chinese/English dialogue. Fits ~8–12 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "mistral_nemo_12b_abliterated",
+            displayName = "Mistral Nemo 12B Abliterated (Uncensored)",
+            repoId = "mradermacher/Mistral-Nemo-Instruct-2407-abliterated-GGUF",
+            fileName = "Mistral-Nemo-Instruct-2407-abliterated.Q4_K_M.gguf",
+            sizeBytes = 7_477_207_968L,
+            minRamGb = 12,
+            uncensored = true,
+            recommended = false,
+            description = "Uncensored 12B with more capacity for long, nuanced dialogue and NSFW content. Benefits from 16 GB RAM; runs on 12 GB."
+        ),
+        LocalModelInfo(
+            id = "gemma3_12b_abliterated",
+            displayName = "Gemma 3 12B Abliterated (Uncensored)",
+            repoId = "mlabonne/gemma-3-12b-it-abliterated-GGUF",
+            fileName = "gemma-3-12b-it-abliterated.q4_k_m.gguf",
+            sizeBytes = 7_300_778_336L,
+            minRamGb = 12,
+            uncensored = true,
+            recommended = false,
+            description = "Abliterated Gemma 3 12B with strong multilingual quality and no refusals. Best with 16 GB RAM; can run on 12 GB."
         )
     )
 
