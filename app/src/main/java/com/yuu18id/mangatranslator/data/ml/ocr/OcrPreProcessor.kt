@@ -196,11 +196,28 @@ class OcrPreProcessor @Inject constructor() {
     }
     
     fun batchCrops(crops: List<Bitmap>, bgr: Boolean = false, comicMode: Boolean = false): Pair<FloatArray, IntArray> {
+        return batchCrops(crops, targetHeight = 48, bgr = bgr, comicMode = comicMode, fixedWidth = -1)
+    }
+
+    /**
+     * Builds the normalized CTC input tensor.
+     *
+     * @param targetHeight model input height (48 for the bundled models).
+     * @param fixedWidth when positive, pads every crop to this exact width
+     *   (required by fixed-shape server models); otherwise pads to the widest crop.
+     */
+    fun batchCrops(
+        crops: List<Bitmap>,
+        targetHeight: Int,
+        bgr: Boolean = false,
+        comicMode: Boolean = false,
+        fixedWidth: Int = -1
+    ): Pair<FloatArray, IntArray> {
         if (crops.isEmpty()) return Pair(FloatArray(0), IntArray(0))
-        val maxWidth = crops.maxOf { it.width }.coerceAtMost(1024)
-        val paddedMaxWidth = (((maxWidth + 3) / 4) * 4).coerceAtLeast(32)
+        val maxWidth = if (fixedWidth > 0) fixedWidth else crops.maxOf { it.width }.coerceAtMost(1024)
+        val paddedMaxWidth = if (fixedWidth > 0) fixedWidth else (((maxWidth + 3) / 4) * 4).coerceAtLeast(32)
         val batchSize = crops.size
-        val tensor = FloatArray(batchSize * 3 * 48 * paddedMaxWidth)
+        val tensor = FloatArray(batchSize * 3 * targetHeight * paddedMaxWidth)
         tensor.fill(-1.0f)
         val widths = IntArray(batchSize)
         
@@ -244,7 +261,7 @@ class OcrPreProcessor @Inject constructor() {
                 darkBubble = count > 0 && (sum / count) < 110
             }
 
-            val targetH = minOf(h, 48)
+            val targetH = minOf(h, targetHeight)
             for (y in 0 until targetH) {
                 for (x in 0 until w) {
                     val color = pixels[y * w + x]
@@ -274,10 +291,10 @@ class OcrPreProcessor @Inject constructor() {
                     val c1f = (c1 - 127.5f) / 127.5f
                     val c2f = (c2 - 127.5f) / 127.5f
                     
-                    val baseIdx = i * (3 * 48 * paddedMaxWidth) + y * paddedMaxWidth + x
+                    val baseIdx = i * (3 * targetHeight * paddedMaxWidth) + y * paddedMaxWidth + x
                     tensor[baseIdx] = c0f
-                    tensor[baseIdx + 48 * paddedMaxWidth] = c1f
-                    tensor[baseIdx + 2 * 48 * paddedMaxWidth] = c2f
+                    tensor[baseIdx + targetHeight * paddedMaxWidth] = c1f
+                    tensor[baseIdx + 2 * targetHeight * paddedMaxWidth] = c2f
                 }
             }
         }

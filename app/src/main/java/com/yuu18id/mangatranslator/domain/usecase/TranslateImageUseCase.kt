@@ -134,7 +134,8 @@ class TranslateImageUseCase @Inject constructor(
                     // Explicit Latin choices (standard or comic) are respected;
                     // otherwise default to the comic-tuned variant.
                     val explicitLatin = config.ocr.ocrType == OcrType.OCR_LATIN_CTC ||
-                        config.ocr.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+                        config.ocr.ocrType == OcrType.OCR_LATIN_COMIC_CTC ||
+                        config.ocr.ocrType == OcrType.OCR_LATIN_SERVER
                     val latinType = if (explicitLatin) config.ocr.ocrType else OcrType.OCR_LATIN_COMIC_CTC
                     if (!explicitLatin) {
                         Log.i(

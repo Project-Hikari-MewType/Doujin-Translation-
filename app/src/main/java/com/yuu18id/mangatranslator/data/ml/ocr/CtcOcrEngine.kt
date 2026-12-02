@@ -30,6 +30,7 @@ class CtcOcrEngine @Inject constructor(
             return when (config.ocrType) {
                 OcrType.OCR_LATIN_COMIC_CTC -> "Latin OCR (PP-OCRv5 Comic)"
                 OcrType.OCR_LATIN_CTC -> "Latin OCR (PP-OCRv5)"
+                OcrType.OCR_LATIN_SERVER -> "Latin OCR Server (High Accuracy)"
                 OcrType.MANGA_OCR -> "Manga-OCR (ViT)"
                 else -> "CTC OCR (48px)"
             }
@@ -45,17 +46,30 @@ class CtcOcrEngine @Inject constructor(
         if (textRegions.isEmpty()) return@withContext emptyList()
 
         val isLatin = config.ocrType == OcrType.OCR_LATIN_CTC ||
-            config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+            config.ocrType == OcrType.OCR_LATIN_COMIC_CTC ||
+            config.ocrType == OcrType.OCR_LATIN_SERVER
         val isComic = config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+        val isServerLatin = config.ocrType == OcrType.OCR_LATIN_SERVER
         val modelType = if (isLatin) {
-            OnnxModelManager.ModelType.OCR_LATIN_CTC
+            if (isServerLatin) OnnxModelManager.ModelType.OCR_LATIN_SERVER
+            else OnnxModelManager.ModelType.OCR_LATIN_CTC
         } else {
             OnnxModelManager.ModelType.OCR_CTC_48PX
         }
-        val vocabulary = if (isLatin) decoder.latinDictionary() else null
+        val vocabulary = if (isLatin) {
+            if (isServerLatin) decoder.latinServerDictionary() else decoder.latinDictionary()
+        } else {
+            null
+        }
 
         val session = modelManager.createSession(modelType, useNnapi = false)
         val env = modelManager.ortEnvironment
+        val inputShape: LongArray = (session.inputInfo.entries.firstOrNull()?.value?.info as? ai.onnxruntime.TensorInfo)?.shape
+            ?: LongArray(0)
+        val modelBatch = inputShape.getOrNull(0)?.toInt() ?: -1
+        val modelWidth = inputShape.getOrNull(3)?.toInt() ?: -1
+        // Batch dim 1 = fixed single crop per run; otherwise we batch mobile-safe chunks.
+        val useSinglePass = modelBatch == 1
 
         // Majority voting on text direction within spatial clusters (like Python CommonOCR)
         val n = textRegions.size
@@ -102,7 +116,7 @@ class CtcOcrEngine @Inject constructor(
         // Bucket sorting by crop width to group similar aspect-ratio crops together, minimizing zero-padding FLOPs
         val sortedIndices = (0 until n).sortedBy { allCrops[it].width }
         val outRegionsMap = arrayOfNulls<Quadrilateral>(n)
-        val maxChunkSize = 4 // Mobile-safe chunk size to prevent large tensor bloat
+        val maxChunkSize = if (useSinglePass) 1 else 4 // Fixed-batch models need one crop per inference
 
         try {
             for (chunkStart in 0 until n step maxChunkSize) {
@@ -111,9 +125,20 @@ class CtcOcrEngine @Inject constructor(
                 val chunk = chunkOriginalIndices.map { textRegions[it] }
                 val crops = chunkOriginalIndices.map { allCrops[it] }
                 
-                val (tensorData, widths) = preProcessor.batchCrops(crops, bgr = isLatin, comicMode = isComic)
+                val inputH = inputShape.getOrNull(2)?.toInt()?.takeIf { it > 0 } ?: 48
+                val (tensorData, widths) = preProcessor.batchCrops(
+                    crops,
+                    targetHeight = inputH,
+                    bgr = isLatin,
+                    comicMode = isComic,
+                    fixedWidth = modelWidth
+                )
                 val batchSize = chunk.size
-                val paddedWidth = tensorData.size / (batchSize * 3 * 48)
+                val paddedWidth = if (modelWidth > 0) {
+                    modelWidth
+                } else {
+                    tensorData.size / (batchSize * 3 * inputH)
+                }
 
                 val byteBuffer = java.nio.ByteBuffer.allocateDirect(tensorData.size * 4)
                     .order(java.nio.ByteOrder.nativeOrder())
@@ -128,7 +153,7 @@ class CtcOcrEngine @Inject constructor(
                     inputTensor = OnnxTensor.createTensor(
                         env,
                         floatBuffer,
-                        longArrayOf(batchSize.toLong(), 3L, 48L, paddedWidth.toLong())
+                        longArrayOf(batchSize.toLong(), 3L, inputH.toLong(), paddedWidth.toLong())
                     )
 
                     val inputName = session.inputNames.iterator().next()

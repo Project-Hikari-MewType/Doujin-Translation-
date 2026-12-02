@@ -53,10 +53,10 @@ Downloads the PP-OCRv5 Latin recognition model (official ONNX export).
 ```bash
 bash download_latin_ocr.sh
 ```
-- **Downloads:** `ocr_latin_ctc.onnx` directly into `app/src/main/assets/models/`
-- **Dictionary:** `app/src/main/assets/models/latin_ocr_dict.txt` (bundled in the repository, 838 classes)
-- **Expected Size:** ~7.7 MB
-- **Coverage:** English and other Latin-script languages, including accented characters and extended punctuation.
+- **Downloads:** `ocr_latin_ctc.onnx` and `ocr_latin_server.onnx` directly into `app/src/main/assets/models/`
+- **Dictionaries:** `app/src/main/assets/models/latin_ocr_dict.txt` (bundled, 838 classes) and `app/src/main/assets/models/latin_ocr_server_dict.txt` (bundled, 18,384 classes)
+- **Expected Size:** mobile ~7.7 MB, server ~85 MB
+- **Coverage:** English and other Latin-script languages, including accented characters and extended punctuation. The server variant is slower but has the highest accuracy for printed comic and manga lettering.
 
 ### 5. Manga-OCR (ViT + RoBERTa)
 Exports the state-of-the-art Manga-OCR model into split Vision Transformer encoder and RoBERTa autoregressive decoder ONNX graphs.
