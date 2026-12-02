@@ -77,6 +77,39 @@ object LocalModelCatalog {
             uncensored = true,
             recommended = false,
             description = "Uncensored Qwen3 4B with the best translation quality here. Uses the most RAM; intended for 8 GB devices."
+        ),
+        LocalModelInfo(
+            id = "huihui_qwen3_8b_abliterated",
+            displayName = "Huihui Qwen3 8B Abliterated (Uncensored)",
+            repoId = "mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF",
+            fileName = "Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf",
+            sizeBytes = 5_027_780_352L,
+            minRamGb = 16,
+            uncensored = true,
+            recommended = false,
+            description = "Abliterated Qwen3 8B with strong multilingual translation quality and no refusals. Needs 16 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "gemma4_e4b_it_obliterated",
+            displayName = "Gemma 4 E4B-it Obliterated (Uncensored)",
+            repoId = "mradermacher/gemma-4-E4B-it-OBLITERATED-GGUF",
+            fileName = "gemma-4-E4B-it-OBLITERATED.Q4_K_M.gguf",
+            sizeBytes = 5_302_272_672L,
+            minRamGb = 16,
+            uncensored = true,
+            recommended = false,
+            description = "Uncensored Gemma 4 E4B-it with the refusal direction removed. Excellent instruction following for dialogue. Needs 16 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "llama3_1_8b_abliterated",
+            displayName = "Llama 3.1 8B Instruct Abliterated (Uncensored)",
+            repoId = "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
+            fileName = "meta-llama-3.1-8b-instruct-abliterated.Q4_K_M.gguf",
+            sizeBytes = 4_920_734_784L,
+            minRamGb = 16,
+            uncensored = true,
+            recommended = false,
+            description = "Llama 3.1 8B Instruct with refusals abliterated out. Reliable multilingual translation, no moralizing. Needs 16 GB RAM."
         )
     )
 
