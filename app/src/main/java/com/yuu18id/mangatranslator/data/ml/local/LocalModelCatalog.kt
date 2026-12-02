@@ -35,6 +35,17 @@ object LocalModelCatalog {
             description = "Purpose-built translation model for 33 languages. Fast, low RAM, and the best fit for Japanese manga dialogue."
         ),
         LocalModelInfo(
+            id = "lfm2_5_1_2b_kimi_uncensored",
+            displayName = "LFM2.5 1.2B Kimi Uncensored (Low RAM)",
+            repoId = "mradermacher/LFM2.5-1.2B-Thinking-Kimi-V2-Heretic-Uncensored-DISTILL-GGUF",
+            fileName = "LFM2.5-1.2B-Thinking-Kimi-V2-Heretic-Uncensored-DISTILL.Q4_K_M.gguf",
+            sizeBytes = 730_896_640L,
+            minRamGb = 6,
+            uncensored = true,
+            recommended = false,
+            description = "Smallest uncensored model here, distilled from a Kimi-tuned dataset. Very low RAM and fast; best for devices with limited memory."
+        ),
+        LocalModelInfo(
             id = "qwen2_5_3b",
             displayName = "Qwen2.5 3B Instruct (Balanced)",
             repoId = "bartowski/Qwen2.5-3B-Instruct-GGUF",

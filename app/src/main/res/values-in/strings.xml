@@ -185,7 +185,6 @@
     <string name="ocr_engine_ctc">48px CTC OCR (Cepat &amp; Ringan)</string>
     <string name="ocr_engine_latin">Latin OCR (Bahasa Inggris &amp; Huruf Latin)</string>
     <string name="ocr_engine_latin_comic">Latin Comic OCR (PP-OCRv5 Comic - Doujin/Manga)</string>
-    <string name="ocr_engine_latin_server">Latin OCR Server (PP-OCRv5 Server - Akurasi Tinggi)</string>
     <string name="ocr_engine_manga_ocr">Manga-OCR (Akurasi Tinggi - Teks Vertikal &amp; SFX)</string>
     <string name="settings_api_keys">Kunci API (API Keys)</string>
     <string name="settings_api_keys_subtitle">Atur API key penyedia terjemahan. Kunci disimpan aman di penyimpanan lokal perangkat.</string>

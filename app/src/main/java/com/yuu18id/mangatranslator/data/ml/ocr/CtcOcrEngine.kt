@@ -30,7 +30,6 @@ class CtcOcrEngine @Inject constructor(
             return when (config.ocrType) {
                 OcrType.OCR_LATIN_COMIC_CTC -> "Latin OCR (PP-OCRv5 Comic)"
                 OcrType.OCR_LATIN_CTC -> "Latin OCR (PP-OCRv5)"
-                OcrType.OCR_LATIN_SERVER -> "Latin OCR Server (High Accuracy)"
                 OcrType.MANGA_OCR -> "Manga-OCR (ViT)"
                 else -> "CTC OCR (48px)"
             }
@@ -46,21 +45,14 @@ class CtcOcrEngine @Inject constructor(
         if (textRegions.isEmpty()) return@withContext emptyList()
 
         val isLatin = config.ocrType == OcrType.OCR_LATIN_CTC ||
-            config.ocrType == OcrType.OCR_LATIN_COMIC_CTC ||
-            config.ocrType == OcrType.OCR_LATIN_SERVER
+            config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
         val isComic = config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
-        val isServerLatin = config.ocrType == OcrType.OCR_LATIN_SERVER
         val modelType = if (isLatin) {
-            if (isServerLatin) OnnxModelManager.ModelType.OCR_LATIN_SERVER
-            else OnnxModelManager.ModelType.OCR_LATIN_CTC
+            OnnxModelManager.ModelType.OCR_LATIN_CTC
         } else {
             OnnxModelManager.ModelType.OCR_CTC_48PX
         }
-        val vocabulary = if (isLatin) {
-            if (isServerLatin) decoder.latinServerDictionary() else decoder.latinDictionary()
-        } else {
-            null
-        }
+        val vocabulary = if (isLatin) decoder.latinDictionary() else null
 
         val session = modelManager.createSession(modelType, useNnapi = false)
         val env = modelManager.ortEnvironment

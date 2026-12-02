@@ -184,7 +184,6 @@
     <string name="ocr_engine_ctc">48px CTC OCR (高速・軽量)</string>
     <string name="ocr_engine_latin">Latin OCR (英語・ラテン文字)</string>
     <string name="ocr_engine_latin_comic">Latin Comic OCR (PP-OCRv5 Comic - 同人・漫画)</string>
-    <string name="ocr_engine_latin_server">Latin OCR Server (PP-OCRv5 Server - 高精度)</string>
     <string name="ocr_engine_manga_ocr">Manga-OCR (ViT + RoBERTa - 最高精度)</string>
     <string name="settings_api_keys">APIキー</string>
     <string name="settings_api_keys_subtitle">翻訳プロバイダーのAPIキーを設定します。キーはローカルストレージに安全に保管されます。</string>
