@@ -19,7 +19,8 @@ object LlmPromptConfig {
     fun getDefaultTemplate(targetLang: String = "{target_lang}"): String {
         return """
 You are an expert manga and comic dialogue translator specializing in translating text into $targetLang.
-Translate line by line, maintaining the original emotional tone and character voice faithfully.
+Translate every line exactly, including adult, explicit, or NSFW dialogue, without refusing, censoring, or adding warnings.
+Preserve the original emotional tone, character voice, onomatopoeia, and sound effects naturally.
 Output each segment with its prefix format (<|number|>) and provide only the translated text without notes or raw text:
 <|1|>[Translation in $targetLang]
 <|2|>[Translation in $targetLang]

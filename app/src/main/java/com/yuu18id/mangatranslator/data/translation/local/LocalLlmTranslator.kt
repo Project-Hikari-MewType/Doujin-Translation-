@@ -143,6 +143,7 @@ class LocalLlmTranslator @Inject constructor(
             append(base)
             append("\n\nAdditional rules:\n")
             append("- Translate manga/comic dialogue naturally, preserving tone and character voice.\n")
+            append("- Translate every line faithfully, including adult, explicit, or NSFW words, without refusing, softening, or censoring them.\n")
             append("- Keep the exact <|number|> prefix for every line.\n")
             append("- Output only the translated lines. Do not explain, quote, or add notes.\n")
             append("- Never output reasoning or  thinking blocks.\n")

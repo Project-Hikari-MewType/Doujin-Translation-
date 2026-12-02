@@ -154,6 +154,28 @@ object LocalModelCatalog {
             uncensored = true,
             recommended = false,
             description = "Abliterated Gemma 2 9B with strong multilingual quality and no refusals. Largest model kept for 10 GB devices."
+        ),
+        LocalModelInfo(
+            id = "yi_1_5_9b_abliterated",
+            displayName = "Yi 1.5 9B Abliterated (Uncensored, Chinese)",
+            repoId = "mradermacher/Yi-1.5-9B-Chat-abliterated-GGUF",
+            fileName = "Yi-1.5-9B-Chat-abliterated.Q4_K_M.gguf",
+            sizeBytes = 5_328_958_944L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "Abliterated 9B built for Chinese and English, with decent Japanese transfer. Best pick for Chinese (manhua) doujin into Indonesian. Fits 8–10 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "glm4_9b_abliterated",
+            displayName = "GLM-4 9B Abliterated (Uncensored, Chinese)",
+            repoId = "mradermacher/glm-4-9b-chat-abliterated-GGUF",
+            fileName = "glm-4-9b-chat-abliterated.Q4_K_M.gguf",
+            sizeBytes = 6_250_927_360L,
+            minRamGb = 10,
+            uncensored = true,
+            recommended = false,
+            description = "Abliterated GLM-4 9B optimized for Chinese and English chat with no refusals. Strong Chinese wording for manhua/manga dialogue. Fits 10 GB RAM."
         )
     )
 
