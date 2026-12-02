@@ -112,14 +112,15 @@ Optimized for translating raw manga and comics on mobile devices with comic-grad
 ### 4. Translation Engines
 * Cloud API integration: **Claude**, **GLM**, **DeepL**, **Google Gemini**, **OpenAI**, **DeepSeek**, **Groq**, **OpenRouter**, and **Naver Papago**.
 * Encrypted local storage for provider API keys.
-* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Eight curated models are offered:
+* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Nine curated models are offered:
   * **HY-MT1.5 1.8B** — translation specialist, fast and low RAM (default).
   * **LFM2.5 1.2B Kimi Thinking (Uncensored)** — small uncensored Kimi-distilled model, very low RAM.
   * **Qwen2.5 3B Instruct** — balanced multilingual model.
   * **Dolphin 3.0 Llama 3.2 3B** — uncensored, handles mature dialogue.
   * **Qwen3 4B Abliterated** — uncensored, strongest quality, 8 GB RAM recommended.
-  * **Huihui Qwen3 8B Abliterated** — uncensored Qwen3 8B, strong translation quality, 16 GB RAM.
-  * **Gemma 4 E4B-it Obliterated** — uncensored Gemma 4, excellent instruction following, 16 GB RAM.
+  * **Sailor2-8B-Chat-Uncensored** — uncensored 8B chat model tuned for Japanese and multilingual dialogue, 16 GB RAM.
+  * **Huihui-Qwen3-8B-abliterated-v2** — uncensored Qwen3 8B, strong translation quality, 16 GB RAM.
+  * **Gemma-4-E4B-it-OBLITERATED** — uncensored Gemma 4, excellent instruction following, 16 GB RAM.
   * **Llama 3.1 8B Instruct Abliterated** — uncensored Llama 3.1 8B, reliable multilingual translation, 16 GB RAM.
 * Models are stored in app-private storage and are not bundled in the APK. The Local AI engine requires a 64-bit device and Android 9 (API 28) or newer.
 * OCR results are sent to the local model as numbered dialogue blocks. If a model skips a block, the translator retries that block individually; if a GGUF has no chat template, it falls back to raw prompt completion so OCR text is still translated.

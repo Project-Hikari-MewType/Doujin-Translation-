@@ -90,11 +90,33 @@ object LocalModelCatalog {
             description = "Abliterated Qwen3 8B with strong multilingual translation quality and no refusals. Needs 16 GB RAM."
         ),
         LocalModelInfo(
+            id = "sailor2_8b_chat_uncensored",
+            displayName = "Sailor2-8B-Chat-Uncensored",
+            repoId = "mradermacher/Sailor2-8B-Chat-Uncensored-i1-GGUF",
+            fileName = "Sailor2-8B-Chat-Uncensored.i1-Q4_K_M.gguf",
+            sizeBytes = 5_242_934_784L,
+            minRamGb = 16,
+            uncensored = true,
+            recommended = false,
+            description = "Uncensored Sailor2 8B chat model with strong multilingual and Japanese capabilities. No refusals on mature content. Needs 16 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "huihui_qwen3_8b_abliterated",
+            displayName = "Huihui-Qwen3-8B-abliterated-v2",
+            repoId = "mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF",
+            fileName = "Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf",
+            sizeBytes = 5_027_780_352L,
+            minRamGb = 16,
+            uncensored = true,
+            recommended = false,
+            description = "Abliterated Qwen3 8B with strong multilingual translation quality and no refusals. Needs 16 GB RAM."
+        ),
+        LocalModelInfo(
             id = "gemma4_e4b_it_obliterated",
-            displayName = "Gemma 4 E4B-it Obliterated (Uncensored)",
-            repoId = "mradermacher/gemma-4-E4B-it-OBLITERATED-GGUF",
-            fileName = "gemma-4-E4B-it-OBLITERATED.Q4_K_M.gguf",
-            sizeBytes = 5_302_272_672L,
+            displayName = "Gemma-4-E4B-it-OBLITERATED",
+            repoId = "Abiray/gemma-4-E4B-it-OBLITERATED-GGUF",
+            fileName = "gemma-4-E4B-it-obliterated-Q4_K_M.gguf",
+            sizeBytes = 5_302_272_192L,
             minRamGb = 16,
             uncensored = true,
             recommended = false,
