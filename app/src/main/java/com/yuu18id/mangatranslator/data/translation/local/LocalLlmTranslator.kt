@@ -7,6 +7,7 @@ import com.yuu18id.mangatranslator.data.ml.local.LocalModelCatalog
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelManager
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmResponseParser
+import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.model.TextBlock
 import com.yuu18id.mangatranslator.domain.model.TranslatorConfig
 import com.yuu18id.mangatranslator.domain.repository.SettingsRepository
@@ -68,7 +69,7 @@ class LocalLlmTranslator @Inject constructor(
         return withContext(Dispatchers.Default) {
             mutex.withLock {
                 val model = ensureLoaded(modelInfo.id, modelManager.fileFor(modelInfo))
-                val systemPrompt = buildSystemPrompt(config)
+                val systemPrompt = buildSystemPrompt(config, config.sourceLang, config.targetLang)
 
                 textBlocks.chunked(CHUNK_SIZE).flatMap { chunk ->
                     translateChunk(model, chunk, config, systemPrompt)
@@ -108,9 +109,36 @@ class LocalLlmTranslator @Inject constructor(
         return model
     }
 
-    private fun buildSystemPrompt(config: TranslatorConfig): String {
-        val target = config.targetLang.displayName
-        val base = LlmPromptConfig.getSystemPrompt(target, config.activeCustomPrompt)
+    /**
+     * Resolves the effective system prompt for local inference.
+     *
+     * A user-authored custom prompt (Settings > LLM System Prompt) replaces the
+     * default translator persona entirely, while the small "output format"
+     * rules are still appended because the response parser depends on the
+     * `<|n|>` line prefixes. When the switch is off the bundled default is used.
+     */
+    private fun buildSystemPrompt(
+        config: TranslatorConfig,
+        sourceLang: Language?,
+        targetLang: Language
+    ): String {
+        val target = targetLang.displayName
+        val source = sourceLang?.displayName
+        val custom = config.activeCustomPrompt?.let {
+            LlmPromptConfig.getSystemPrompt(target, it, source)
+        }
+        val base = custom ?: LlmPromptConfig.getSystemPrompt(target, null, source)
+
+        // Custom prompts that already define their own output contract keep full
+        // control; only append the prefix rules when the prompt does not mention
+        // them explicitly.
+        val mentionsPrefix = base.contains("<|number|>") ||
+            Regex("<\\|\\s*\\d+\\s*\\|>").containsMatchIn(base)
+        if (mentionsPrefix) {
+            Log.i(TAG, "Local AI using custom system prompt (${base.length} chars) with user-defined output format")
+            return base
+        }
+
         return buildString {
             append(base)
             append("\n\nAdditional rules:\n")
@@ -119,6 +147,10 @@ class LocalLlmTranslator @Inject constructor(
             append("- Output only the translated lines. Do not explain, quote, or add notes.\n")
             append("- Never output reasoning or  thinking blocks.\n")
             append("- If a line is a sound effect, translate it as a natural sound effect.\n")
+        }.also {
+            if (custom != null) {
+                Log.i(TAG, "Local AI using custom system prompt (${base.length} chars) with appended line-prefix rules")
+            }
         }
     }
 

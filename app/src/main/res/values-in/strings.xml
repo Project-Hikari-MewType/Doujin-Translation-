@@ -215,7 +215,7 @@
     <string name="settings_prompt_input_label">Prompt Sistem Kustom</string>
     <string name="settings_prompt_input_placeholder">cth: Terjemahkan dengan gaya bahasa santai dan gaul ke {target_lang}...</string>
     <string name="settings_prompt_load_template">Kembalikan ke Template Default</string>
-    <string name="settings_prompt_placeholder_hint">Tips: Gunakan {target_lang} sebagai variabel dinamis bahasa tujuan.</string>
+    <string name="settings_prompt_placeholder_hint">Tips: Gunakan {target_lang} untuk bahasa tujuan dan {source_lang} untuk bahasa sumber sebagai variabel dinamis.</string>
 
     <!-- Model AI Lokal -->
     <string name="settings_local_ai">AI Lokal (Offline)</string>

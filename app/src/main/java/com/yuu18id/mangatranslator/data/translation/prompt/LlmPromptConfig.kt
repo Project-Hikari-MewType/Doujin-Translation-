@@ -28,13 +28,21 @@ Output each segment with its prefix format (<|number|>) and provide only the tra
 
     /**
      * Builds a tailored System Prompt that explicitly embeds the desired target language.
-     * If [customPrompt] is provided, it will be used with dynamic placeholders resolved.
+     * If [customPrompt] is provided, it will be used with dynamic placeholders resolved:
+     * `{target_lang}` / `{target}` → target language, `{source_lang}` / `{source}` → source language.
+     * Returns null when no custom prompt is configured so callers fall back to default.
      */
-    fun getSystemPrompt(targetLang: String, customPrompt: String? = null): String {
+    fun getSystemPrompt(
+        targetLang: String,
+        customPrompt: String? = null,
+        sourceLang: String? = null
+    ): String {
         if (!customPrompt.isNullOrBlank()) {
             return customPrompt
                 .replace("{target_lang}", targetLang, ignoreCase = true)
                 .replace("{target}", targetLang, ignoreCase = true)
+                .replace("{source_lang}", sourceLang ?: "Auto-detect", ignoreCase = true)
+                .replace("{source}", sourceLang ?: "Auto-detect", ignoreCase = true)
         }
         return getDefaultTemplate(targetLang)
     }

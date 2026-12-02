@@ -215,7 +215,7 @@
     <string name="settings_prompt_input_label">Custom System Prompt</string>
     <string name="settings_prompt_input_placeholder">e.g. Translate with natural conversational tone into {target_lang}...</string>
     <string name="settings_prompt_load_template">Reset to Default Template</string>
-    <string name="settings_prompt_placeholder_hint">Tip: Use {target_lang} as a dynamic variable for the selected target language.</string>
+    <string name="settings_prompt_placeholder_hint">Tips: Use {target_lang} for the target language and {source_lang} for the source language as dynamic variables.</string>
 
     <!-- Local AI Models -->
     <string name="settings_local_ai">Local AI (Offline)</string>
