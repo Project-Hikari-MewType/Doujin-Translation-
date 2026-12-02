@@ -68,6 +68,17 @@ object LocalModelCatalog {
             description = "Uncensored instruction model. Handles mature, edgy, or violent manga dialogue without unnecessary refusals."
         ),
         LocalModelInfo(
+            id = "dolphin3_llama3_1_8b_abliterated",
+            displayName = "Dolphin 3.0 Llama 3.1 8B Abliterated (Uncensored)",
+            repoId = "mradermacher/Dolphin3.0-Llama3.1-8B-abliterated-GGUF",
+            fileName = "Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf",
+            sizeBytes = 4_920_746_784L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "Uncensored Llama 3.1 8B tuned for dialogue; handles mature/explicit content well. Fits ~8–12 GB RAM devices (Q4_K_M)."
+        ),
+        LocalModelInfo(
             id = "qwen3_4b_abliterated",
             displayName = "Qwen3 4B Abliterated (Uncensored, Strong)",
             repoId = "bartowski/mlabonne_Qwen3-4B-abliterated-GGUF",
@@ -132,6 +143,28 @@ object LocalModelCatalog {
             uncensored = true,
             recommended = false,
             description = "Llama 3.1 8B Instruct with refusals abliterated out. Reliable multilingual translation, no moralizing. Needs 16 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "qwen3_8b_heretic",
+            displayName = "Qwen3 8B Heretic (Uncensored)",
+            repoId = "mradermacher/Qwen3-8B-heretic-GGUF",
+            fileName = "Qwen3-8B-heretic.Q4_K_M.gguf",
+            sizeBytes = 5_027_784_480L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "Strong multilingual Qwen3 8B with the refusal direction abliterated (heretic). Fits ~8–12 GB RAM devices (Q4_K_M)."
+        ),
+        LocalModelInfo(
+            id = "llama3_1_8b_lexi_uncensored",
+            displayName = "Llama 3.1 8B Lexi Uncensored V2 (NSFW)",
+            repoId = "bartowski/Llama-3.1-8B-Lexi-Uncensored-V2-GGUF",
+            fileName = "Llama-3.1-8B-Lexi-Uncensored-V2-Q4_K_M.gguf",
+            sizeBytes = 4_920_739_104L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "Fine-tuned for explicit/NSFW dialogue and roleplay without refusals. Fits ~8–12 GB RAM devices (Q4_K_M)."
         )
     )
 
