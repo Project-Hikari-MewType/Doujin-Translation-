@@ -68,29 +68,118 @@ class BatchTranslationManager @Inject constructor(
     fun addImages(uris: List<Uri>) {
         if (uris.isEmpty()) return
         managerScope.launch(Dispatchers.IO) {
-            val currentPages = _uiState.value.pages.toMutableList()
-            val startIndex = currentPages.size
-            uris.forEachIndexed { i, uri ->
-                try {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri,
-                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                } catch (_: SecurityException) {
-                    // Some providers do not support persistable permissions
-                } catch (_: Throwable) {}
+            addImagesInternal(uris)
+        }
+    }
 
-                val fileName = queryFileName(uri) ?: "Page_${startIndex + i + 1}.jpg"
-                val item = BatchPageItem(
+    /**
+     * Imports every image inside a SAF folder (recursively) and keeps read
+     * access to the tree, so pages can be decoded without broad storage access.
+     */
+    fun addFolder(treeUri: Uri) {
+        managerScope.launch(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+
+            val discovered = mutableListOf<Pair<Uri, String>>()
+            runCatching {
+                collectImageDocuments(treeUri, treeUri, discovered)
+            }.onFailure {
+                android.util.Log.w("BatchTranslationManager", "Folder scan failed: ${it.message}", it)
+            }
+
+            val sortedUris = discovered
+                .sortedWith(NaturalOrderComparator { it.second })
+                .map { it.first }
+
+            if (sortedUris.isNotEmpty()) {
+                addImagesInternal(sortedUris)
+            }
+        }
+    }
+
+    private fun addImagesInternal(uris: List<Uri>) {
+        val currentPages = _uiState.value.pages.toMutableList()
+        val existingUris = currentPages.mapTo(mutableSetOf()) { it.uriString }
+
+        uris.forEach { uri ->
+            if (!existingUris.add(uri.toString())) return@forEach
+
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } // Some providers do not support persistable permissions
+
+            val fileName = queryFileName(uri) ?: "Page_${currentPages.size + 1}.jpg"
+            currentPages.add(
+                BatchPageItem(
                     id = UUID.randomUUID().toString(),
                     uriString = uri.toString(),
                     fileName = fileName,
-                    orderIndex = startIndex + i + 1
+                    orderIndex = currentPages.size + 1
                 )
-                currentPages.add(item)
-            }
-            _uiState.update { it.copy(pages = currentPages) }
+            )
         }
+        _uiState.update { it.copy(pages = currentPages) }
+    }
+
+    private fun collectImageDocuments(
+        treeUri: Uri,
+        parentUri: Uri,
+        out: MutableList<Pair<Uri, String>>
+    ) {
+        val parentDocumentId = if (parentUri == treeUri) {
+            android.provider.DocumentsContract.getTreeDocumentId(treeUri)
+        } else {
+            android.provider.DocumentsContract.getDocumentId(parentUri)
+        }
+        val childrenUri = android.provider.DocumentsContract
+            .buildChildDocumentsUriUsingTree(treeUri, parentDocumentId)
+
+        val projection = arrayOf(
+            android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+
+        context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            val idIndex = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID
+            )
+            val nameIndex = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME
+            )
+            val mimeIndex = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE
+            )
+
+            while (cursor.moveToNext()) {
+                val documentId = cursor.getString(idIndex) ?: continue
+                val displayName = cursor.getString(nameIndex) ?: ""
+                val mimeType = cursor.getString(mimeIndex)
+                val documentUri = android.provider.DocumentsContract
+                    .buildDocumentUriUsingTree(treeUri, documentId)
+
+                if (mimeType == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                    collectImageDocuments(treeUri, documentUri, out)
+                } else if (isImageDocument(displayName, mimeType)) {
+                    out.add(documentUri to displayName)
+                }
+            }
+        }
+    }
+
+    private fun isImageDocument(displayName: String, mimeType: String?): Boolean {
+        if (mimeType?.startsWith("image/") == true) return true
+        return displayName.substringAfterLast('.', "")
+            .lowercase(Locale.US)
+            .let { it in setOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif") }
     }
 
     fun movePageUp(index: Int) {

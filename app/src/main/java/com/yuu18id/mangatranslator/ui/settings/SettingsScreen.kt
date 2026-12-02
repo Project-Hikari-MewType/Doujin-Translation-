@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -35,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuu18id.mangatranslator.R
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelCatalog
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelInfo
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelState
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
 import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.model.TranslatorType
@@ -48,6 +52,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val context = LocalContext.current
+    val autoDetectLabel = stringResource(R.string.translate_source_auto)
 
     var showClearHistoryDialog by remember { mutableStateOf(false) }
 
@@ -108,6 +113,28 @@ fun SettingsScreen(
                 icon = Icons.Default.Translate
             ) {
                 SettingsDropdownItem(
+                    label = stringResource(R.string.settings_default_source_lang),
+                    icon = Icons.AutoMirrored.Filled.Input,
+                    options = remember { listOf<Language?>(null) + Language.values() },
+                    selectedOption = uiState.config.translator.sourceLang,
+                    onOptionSelected = viewModel::updateSourceLanguage,
+                    optionLabel = { it?.displayName ?: autoDetectLabel }
+                )
+
+                if (uiState.config.translator.sourceLang != null &&
+                    uiState.config.translator.sourceLang != Language.JPN
+                ) {
+                    Text(
+                        text = stringResource(R.string.translate_source_ocr_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                SettingsDropdownItem(
                     label = stringResource(R.string.settings_default_target_lang),
                     icon = Icons.Default.Check,
                     options = remember { Language.values().toList() },
@@ -141,6 +168,9 @@ fun SettingsScreen(
 
             // 2. AI Translation Engines & Dynamic API Models
             ApiKeysSettingsSection(viewModel = viewModel, uiState = uiState)
+
+            // 2b. On-device local AI models (Hugging Face downloads)
+            LocalAiSettingsSection(viewModel = viewModel, uiState = uiState)
 
             // 3. LLM Custom System Prompt
             CustomSystemPromptSection(viewModel = viewModel, uiState = uiState)
@@ -603,6 +633,241 @@ fun <T> SettingsDropdownItem(
             }
         }
     }
+}
+
+@Composable
+fun LocalAiSettingsSection(
+    viewModel: SettingsViewModel,
+    uiState: SettingsUiState
+) {
+    SettingsSection(
+        title = stringResource(R.string.settings_local_ai),
+        icon = Icons.Default.Memory
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_local_ai_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+            Text(
+                text = stringResource(R.string.settings_local_ai_ram_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+
+            LocalModelCatalog.models.forEach { model ->
+                LocalModelCard(
+                    model = model,
+                    state = uiState.localModelStates[model.id] ?: LocalModelState.NotDownloaded,
+                    isSelected = uiState.selectedLocalModelId == model.id,
+                    onSelect = { viewModel.selectLocalModel(model.id) },
+                    onDownload = { viewModel.downloadLocalModel(model.id) },
+                    onDelete = { viewModel.deleteLocalModel(model.id) }
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.settings_local_model_no_model),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun LocalModelCard(
+    model: LocalModelInfo,
+    state: LocalModelState,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        tonalElevation = if (isSelected) 2.dp else 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onSelect),
+                verticalAlignment = Alignment.Top
+            ) {
+                RadioButton(
+                    selected = isSelected,
+                    onClick = onSelect
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = model.displayName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (model.recommended) {
+                            LocalModelBadge(
+                                text = stringResource(R.string.settings_local_model_recommended),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (model.uncensored) {
+                            LocalModelBadge(
+                                text = stringResource(R.string.settings_local_model_uncensored),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (isSelected) {
+                            LocalModelBadge(
+                                text = stringResource(R.string.settings_local_model_selected),
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(
+                            R.string.settings_local_model_size,
+                            localFormatBytes(model.sizeBytes),
+                            model.minRamGb
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = model.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            when (state) {
+                is LocalModelState.NotDownloaded -> {
+                    OutlinedButton(
+                        onClick = onDownload,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.settings_local_model_download))
+                    }
+                }
+
+                is LocalModelState.Downloading -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LinearProgressIndicator(
+                            progress = { state.progress },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_local_model_downloaded_bytes,
+                                localFormatBytes(state.downloadedBytes),
+                                localFormatBytes(state.totalBytes)
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                is LocalModelState.Downloaded -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF2E7D32),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.settings_local_model_ready),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF2E7D32)
+                            )
+                        }
+                        TextButton(onClick = onDelete) {
+                            Text(
+                                text = stringResource(R.string.settings_local_model_delete),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                is LocalModelState.Failed -> {
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    OutlinedButton(
+                        onClick = onDownload,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.settings_local_model_retry))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LocalModelBadge(text: String, color: Color) {
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = color.copy(alpha = 0.15f)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+        )
+    }
+}
+
+fun localFormatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> String.format(
+        java.util.Locale.US,
+        "%.1f GB",
+        bytes / (1024.0 * 1024.0 * 1024.0)
+    )
+    bytes >= 1024L * 1024L -> String.format(
+        java.util.Locale.US,
+        "%.0f MB",
+        bytes / (1024.0 * 1024.0)
+    )
+    else -> "${bytes / 1024L} KB"
 }
 
 @Composable

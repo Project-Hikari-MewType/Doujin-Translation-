@@ -6,6 +6,7 @@ import android.util.Log
 import com.yuu18id.mangatranslator.data.ml.OcrEngine
 import com.yuu18id.mangatranslator.data.ml.OnnxModelManager
 import com.yuu18id.mangatranslator.domain.model.OcrConfig
+import com.yuu18id.mangatranslator.domain.model.OcrType
 import com.yuu18id.mangatranslator.domain.model.Quadrilateral
 import com.yuu18id.mangatranslator.domain.model.TextBlock
 import com.yuu18id.mangatranslator.domain.model.TextColor
@@ -24,6 +25,15 @@ class CtcOcrEngine @Inject constructor(
 
     companion object {
         private const val TAG = "MangaTranslator"
+
+        private fun recognizerBanner(config: OcrConfig): String {
+            return when (config.ocrType) {
+                OcrType.OCR_LATIN_COMIC_CTC -> "Latin OCR (PP-OCRv5 Comic)"
+                OcrType.OCR_LATIN_CTC -> "Latin OCR (PP-OCRv5)"
+                OcrType.MANGA_OCR -> "Manga-OCR (ViT)"
+                else -> "CTC OCR (48px)"
+            }
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -34,7 +44,17 @@ class CtcOcrEngine @Inject constructor(
     ): List<Quadrilateral> = withContext(Dispatchers.Default) {
         if (textRegions.isEmpty()) return@withContext emptyList()
 
-        val session = modelManager.createSession(OnnxModelManager.ModelType.OCR_CTC_48PX, useNnapi = false)
+        val isLatin = config.ocrType == OcrType.OCR_LATIN_CTC ||
+            config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+        val isComic = config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+        val modelType = if (isLatin) {
+            OnnxModelManager.ModelType.OCR_LATIN_CTC
+        } else {
+            OnnxModelManager.ModelType.OCR_CTC_48PX
+        }
+        val vocabulary = if (isLatin) decoder.latinDictionary() else null
+
+        val session = modelManager.createSession(modelType, useNnapi = false)
         val env = modelManager.ortEnvironment
 
         // Majority voting on text direction within spatial clusters (like Python CommonOCR)
@@ -91,7 +111,7 @@ class CtcOcrEngine @Inject constructor(
                 val chunk = chunkOriginalIndices.map { textRegions[it] }
                 val crops = chunkOriginalIndices.map { allCrops[it] }
                 
-                val (tensorData, widths) = preProcessor.batchCrops(crops)
+                val (tensorData, widths) = preProcessor.batchCrops(crops, bgr = isLatin, comicMode = isComic)
                 val batchSize = chunk.size
                 val paddedWidth = tensorData.size / (batchSize * 3 * 48)
 
@@ -112,7 +132,8 @@ class CtcOcrEngine @Inject constructor(
                     )
 
                     val inputName = session.inputNames.iterator().next()
-                    Log.d(TAG, "   [ONNX] inputName=$inputName, running inference (batch=$batchSize, width=$paddedWidth)...")
+                    val banner = recognizerBanner(config)
+                    Log.d(TAG, "   [ONNX] inputName=$inputName, running inference (batch=$batchSize, width=$paddedWidth, read=\"$banner\")...")
                     result = session.run(mapOf(inputName to inputTensor))
                     
                     Log.d(TAG, "   [ONNX] result size=${result.size()}")
@@ -142,7 +163,13 @@ class CtcOcrEngine @Inject constructor(
                         outputBuffer.position(i * itemFloats)
                         outputBuffer.get(flatLogits)
 
-                        val decodeResult = decoder.decodePrefixBeamSearch(flatLogits, seqLen, vocabSize, beamWidth = 8)
+                        val decodeResult = decoder.decodePrefixBeamSearch(
+                            flatLogits,
+                            seqLen,
+                            vocabSize,
+                            beamWidth = 8,
+                            vocabulary = vocabulary
+                        )
                         val colors = colorExtractor.extractColorsFromBitmap(crops[i])
 
                         val updatedRegion = region.copy(

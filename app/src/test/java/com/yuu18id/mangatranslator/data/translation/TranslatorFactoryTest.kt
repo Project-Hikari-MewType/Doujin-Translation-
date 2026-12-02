@@ -34,7 +34,8 @@ class TranslatorFactoryTest {
             glmTranslatorProvider = dummyProvider(),
             customOpenAiTranslatorProvider = dummyProvider(),
             googleTranslatorProvider = dummyProvider(),
-            papagoTranslatorProvider = dummyProvider()
+            papagoTranslatorProvider = dummyProvider(),
+            localLlmTranslatorProvider = dummyProvider()
         )
     }
 

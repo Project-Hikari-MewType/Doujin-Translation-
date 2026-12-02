@@ -4,7 +4,8 @@ enum class TranslatorType(
     val displayName: String,
     val requiresApiKey: Boolean,
     val isLlm: Boolean = false,
-    val defaultModel: String = ""
+    val defaultModel: String = "",
+    val isLocal: Boolean = false
 ) {
     GROQ("Groq", true, true, "llama-3.3-70b-versatile"),
     GEMINI("Google Gemini", true, true, "gemini-2.0-flash"),
@@ -19,5 +20,6 @@ enum class TranslatorType(
     GOOGLE("Google Translate", false, false, ""),
     YOUDAO("Youdao", true, false, ""),
     BAIDU("Baidu", true, false, ""),
+    LOCAL_LLM("Local AI (Offline)", false, false, "", true),
     NONE("None", false, false, "")
 }

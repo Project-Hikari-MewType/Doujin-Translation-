@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "com.yuu18id.mangatranslator"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = 8
         versionName = "1.1.6"
@@ -132,6 +132,8 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
+
+    implementation(libs.llama.android)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

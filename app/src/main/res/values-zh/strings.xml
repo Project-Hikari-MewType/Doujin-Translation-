@@ -47,11 +47,14 @@
     <string name="translate_edit_title">编辑与重新翻译</string>
     <string name="translate_no_image">未选择图片</string>
     <string name="translate_source_lang">源语言</string>
+    <string name="translate_source_auto">自动检测</string>
+    <string name="translate_source_ocr_note">日文源使用 Manga-OCR/日文 CTC；英文及其他拉丁字母源会自动使用 Latin OCR；其他语言使用通用识别器。</string>
     <string name="translate_target_lang">目标语言</string>
     <string name="translate_japanese_fixed">日语</string>
     <string name="translate_engine">翻译引擎</string>
     <string name="translate_engine_label">引擎：%1$s</string>
     <string name="translate_review_mode">气泡检测审查</string>
+    <string name="translate_select_source">选择源语言</string>
     <string name="translate_select_target">选择目标语言</string>
     <string name="translate_search_language">搜索语言...</string>
     <string name="translate_select_engine">选择翻译引擎</string>
@@ -174,10 +177,13 @@
     <!-- 设置屏幕 -->
     <string name="settings_title">设置</string>
     <string name="settings_language_engine">语言与引擎</string>
+    <string name="settings_default_source_lang">默认源语言</string>
     <string name="settings_default_target_lang">默认目标语言</string>
     <string name="settings_default_translator">默认翻译引擎</string>
     <string name="settings_default_ocr_engine">默认OCR引擎</string>
     <string name="ocr_engine_ctc">48px CTC OCR (快速轻量)</string>
+    <string name="ocr_engine_latin">Latin OCR（英语与拉丁字母）</string>
+    <string name="ocr_engine_latin_comic">Latin Comic OCR（PP-OCRv5 Comic - 同人/漫画）</string>
     <string name="ocr_engine_manga_ocr">Manga-OCR (ViT + RoBERTa - 最高准确率)</string>
     <string name="settings_api_keys">API 密钥</string>
     <string name="settings_api_keys_subtitle">配置翻译服务商的 API 密钥。密钥将安全保存在本地存储中。</string>

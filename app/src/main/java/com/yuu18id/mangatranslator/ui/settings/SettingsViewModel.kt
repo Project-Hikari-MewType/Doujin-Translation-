@@ -3,6 +3,9 @@ package com.yuu18id.mangatranslator.ui.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelCatalog
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelManager
+import com.yuu18id.mangatranslator.data.ml.local.LocalModelState
 import com.yuu18id.mangatranslator.data.translation.model.AiModelInfo
 import com.yuu18id.mangatranslator.data.translation.model.ModelFetcherService
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
@@ -28,7 +31,10 @@ data class SettingsUiState(
     val cachedModels: Map<TranslatorType, List<AiModelInfo>> = emptyMap(),
     val isFetchingModels: Map<TranslatorType, Boolean> = emptyMap(),
     val fetchError: Map<TranslatorType, String?> = emptyMap(),
-    val customBaseUrl: String = "http://localhost:11434/v1"
+    val customBaseUrl: String = "http://localhost:11434/v1",
+    val localModels: List<com.yuu18id.mangatranslator.data.ml.local.LocalModelInfo> = LocalModelCatalog.models,
+    val localModelStates: Map<String, LocalModelState> = emptyMap(),
+    val selectedLocalModelId: String = LocalModelCatalog.DEFAULT_MODEL_ID
 ) {
     // Backwards-compatible convenience properties
     val openAiKey: String get() = apiKeys[TranslatorType.OPENAI] ?: ""
@@ -48,7 +54,8 @@ data class SettingsUiState(
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val historyRepository: HistoryRepository,
-    private val modelFetcherService: ModelFetcherService
+    private val modelFetcherService: ModelFetcherService,
+    private val localModelManager: LocalModelManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -56,12 +63,18 @@ class SettingsViewModel @Inject constructor(
 
     init {
         loadSettings()
+        viewModelScope.launch {
+            localModelManager.states.collect { states ->
+                _uiState.update { it.copy(localModelStates = states) }
+            }
+        }
     }
 
     private fun loadSettings() {
         viewModelScope.launch {
             val config = settingsRepository.getTranslationConfig().first()
             val customUrl = settingsRepository.getCustomBaseUrl().first()
+            val localModelId = settingsRepository.getLocalModelId().first()
 
             val keysMap = mutableMapOf<TranslatorType, String>()
             val modelsMap = mutableMapOf<TranslatorType, String>()
@@ -83,10 +96,27 @@ class SettingsViewModel @Inject constructor(
                     apiKeys = keysMap,
                     selectedModels = modelsMap,
                     cachedModels = cachedModelsMap,
-                    customBaseUrl = customUrl
+                    customBaseUrl = customUrl,
+                    selectedLocalModelId = localModelId,
+                    localModelStates = localModelManager.states.value
                 )
             }
         }
+    }
+
+    fun selectLocalModel(modelId: String) {
+        viewModelScope.launch {
+            settingsRepository.saveLocalModelId(modelId)
+            _uiState.update { it.copy(selectedLocalModelId = modelId) }
+        }
+    }
+
+    fun downloadLocalModel(modelId: String) {
+        localModelManager.startDownload(modelId)
+    }
+
+    fun deleteLocalModel(modelId: String) {
+        localModelManager.delete(modelId)
     }
 
     fun updateSourceLanguage(language: Language?) {

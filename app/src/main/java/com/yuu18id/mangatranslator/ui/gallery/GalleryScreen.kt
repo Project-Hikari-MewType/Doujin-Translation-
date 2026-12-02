@@ -482,7 +482,7 @@ fun GallerySingleCard(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "${item.sourceLang.code} → ${item.targetLang.code}",
+                        text = "${item.sourceLang?.code ?: "AUTO"} → ${item.targetLang.code}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
@@ -642,7 +642,7 @@ fun GalleryAlbumCard(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "${album.sourceLang.code} → ${album.targetLang.code}",
+                        text = "${album.sourceLang?.code ?: "AUTO"} → ${album.targetLang.code}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold

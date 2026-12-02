@@ -21,6 +21,8 @@ class BatchViewModel @Inject constructor(
 
     fun addImages(uris: List<Uri>) = batchTranslationManager.addImages(uris)
 
+    fun addFolder(treeUri: Uri) = batchTranslationManager.addFolder(treeUri)
+
     fun movePageUp(index: Int) = batchTranslationManager.movePageUp(index)
 
     fun movePageDown(index: Int) = batchTranslationManager.movePageDown(index)

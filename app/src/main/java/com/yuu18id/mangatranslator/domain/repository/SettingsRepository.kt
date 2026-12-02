@@ -29,4 +29,7 @@ interface SettingsRepository {
 
     fun getUseCustomSystemPrompt(): Flow<Boolean>
     suspend fun saveUseCustomSystemPrompt(enabled: Boolean)
+
+    fun getLocalModelId(): Flow<String>
+    suspend fun saveLocalModelId(modelId: String)
 }

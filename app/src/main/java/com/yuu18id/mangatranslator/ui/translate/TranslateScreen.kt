@@ -175,6 +175,7 @@ fun TranslateScreen(
                     isTranslating = progressState.isTranslating,
                     isReviewModeEnabled = uiState.isReviewModeEnabled,
                     showReviewToggle = uiState.translatedImage == null,
+                    onSourceLangChanged = viewModel::setSourceLang,
                     onTargetLangChanged = viewModel::setTargetLang,
                     onTranslatorTypeChanged = viewModel::setTranslatorType,
                     onToggleReviewMode = viewModel::toggleReviewMode
@@ -352,12 +353,15 @@ fun LanguageEngineSelectorBar(
     isTranslating: Boolean,
     isReviewModeEnabled: Boolean = false,
     showReviewToggle: Boolean = true,
+    onSourceLangChanged: (Language?) -> Unit,
     onTargetLangChanged: (Language) -> Unit,
     onTranslatorTypeChanged: (TranslatorType) -> Unit,
     onToggleReviewMode: () -> Unit = {}
 ) {
+    var showSourceLangSheet by remember { mutableStateOf(false) }
     var showTargetLangSheet by remember { mutableStateOf(false) }
     var showEngineSheet by remember { mutableStateOf(false) }
+    val autoDetectLabel = stringResource(R.string.translate_source_auto)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -370,87 +374,52 @@ fun LanguageEngineSelectorBar(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Target Language Picker Pill
-                Surface(
-                    onClick = { if (!isTranslating) showTargetLangSheet = true },
-                    enabled = !isTranslating,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.translate_target_lang),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = targetLang.displayName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    LanguagePickerPill(
+                        label = stringResource(R.string.translate_source_lang),
+                        value = sourceLang?.displayName ?: autoDetectLabel,
+                        enabled = !isTranslating,
+                        onClick = { showSourceLangSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    LanguagePickerPill(
+                        label = stringResource(R.string.translate_target_lang),
+                        value = targetLang.displayName,
+                        enabled = !isTranslating,
+                        onClick = { showTargetLangSheet = true },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
-                // Engine Picker Pill
-                Surface(
-                    onClick = { if (!isTranslating) showEngineSheet = true },
+                LanguagePickerPill(
+                    label = stringResource(R.string.translate_engine),
+                    value = translatorType.displayName,
+                    valueColor = MaterialTheme.colorScheme.onSurface,
                     enabled = !isTranslating,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.translate_engine),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = translatorType.displayName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                    onClick = { showEngineSheet = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
+        }
+
+        // Explain which OCR pipeline is used when a non-Japanese source is selected.
+        if (sourceLang != null && sourceLang != Language.JPN) {
+            Text(
+                text = stringResource(R.string.translate_source_ocr_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
         }
 
         // 2. Review Detection Toggle (shown when translating a new image)
@@ -501,6 +470,21 @@ fun LanguageEngineSelectorBar(
         }
     }
 
+    // Modal Bottom Sheet: Source Language Selection (includes Auto-detect)
+    if (showSourceLangSheet) {
+        LanguageSelectionSheet(
+            title = stringResource(R.string.translate_select_source),
+            languages = Language.values().toList(),
+            selectedLanguage = sourceLang,
+            includeAutoDetect = true,
+            onSelect = {
+                onSourceLangChanged(it)
+                showSourceLangSheet = false
+            },
+            onDismiss = { showSourceLangSheet = false }
+        )
+    }
+
     // Modal Bottom Sheet: Target Language Selection
     if (showTargetLangSheet) {
         LanguageSelectionSheet(
@@ -508,7 +492,7 @@ fun LanguageEngineSelectorBar(
             languages = Language.values().toList(),
             selectedLanguage = targetLang,
             onSelect = {
-                onTargetLangChanged(it)
+                it?.let(onTargetLangChanged)
                 showTargetLangSheet = false
             },
             onDismiss = { showTargetLangSheet = false }
@@ -529,16 +513,64 @@ fun LanguageEngineSelectorBar(
     }
 }
 
+@Composable
+private fun LanguagePickerPill(
+    label: String,
+    value: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.primary
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = valueColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageSelectionSheet(
     title: String,
     languages: List<Language>,
-    selectedLanguage: Language,
-    onSelect: (Language) -> Unit,
-    onDismiss: () -> Unit
+    selectedLanguage: Language?,
+    onSelect: (Language?) -> Unit,
+    onDismiss: () -> Unit,
+    includeAutoDetect: Boolean = false
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    val autoDetectLabel = stringResource(R.string.translate_source_auto)
     val filteredLanguages = remember(searchQuery, languages) {
         if (searchQuery.isBlank()) languages
         else languages.filter {
@@ -547,6 +579,11 @@ fun LanguageSelectionSheet(
             it.code.contains(searchQuery, ignoreCase = true)
         }
     }
+    val showAutoDetect = includeAutoDetect && (
+        searchQuery.isBlank() ||
+        autoDetectLabel.contains(searchQuery, ignoreCase = true) ||
+        "auto".contains(searchQuery, ignoreCase = true)
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -581,44 +618,71 @@ fun LanguageSelectionSheet(
                     .heightIn(max = 350.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(filteredLanguages) { lang ->
-                    val isSelected = lang == selectedLanguage
-                    Surface(
-                        onClick = { onSelect(lang) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text(
-                                    text = lang.displayName,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = lang.nativeName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+                if (showAutoDetect) {
+                    item {
+                        LanguageOptionRow(
+                            title = autoDetectLabel,
+                            subtitle = null,
+                            isSelected = selectedLanguage == null,
+                            onClick = { onSelect(null) }
+                        )
                     }
                 }
+
+                items(filteredLanguages) { lang ->
+                    LanguageOptionRow(
+                        title = lang.displayName,
+                        subtitle = lang.nativeName,
+                        isSelected = lang == selectedLanguage,
+                        onClick = { onSelect(lang) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    title: String,
+    subtitle: String?,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
@@ -649,9 +713,19 @@ fun EngineSelectionSheet(
                 fontWeight = FontWeight.Bold
             )
 
-            val displayEngines = remember(engines) { engines.filter { it != TranslatorType.NONE && it != TranslatorType.YOUDAO && it != TranslatorType.BAIDU } }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                displayEngines.forEach { engine ->
+            val displayEngines = remember(engines) {
+                engines
+                    .filter { it != TranslatorType.NONE && it != TranslatorType.YOUDAO && it != TranslatorType.BAIDU }
+                    // Keep the offline engine visible at the top of the sheet.
+                    .sortedBy { if (it.isLocal) 0 else 1 }
+            }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(displayEngines, key = { it.name }) { engine ->
                     val isSelected = engine == selectedEngine
                     Surface(
                         onClick = { onSelect(engine) },
@@ -675,7 +749,11 @@ fun EngineSelectionSheet(
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = if (engine.requiresApiKey) stringResource(R.string.translate_engine_requires_key) else stringResource(R.string.translate_engine_free),
+                                    text = when {
+                                        engine.isLocal -> stringResource(R.string.translate_engine_local)
+                                        engine.requiresApiKey -> stringResource(R.string.translate_engine_requires_key)
+                                        else -> stringResource(R.string.translate_engine_free)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )

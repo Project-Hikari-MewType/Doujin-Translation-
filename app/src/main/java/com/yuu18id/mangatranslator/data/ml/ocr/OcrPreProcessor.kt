@@ -195,14 +195,22 @@ class OcrPreProcessor @Inject constructor() {
         return outBmp
     }
     
-    fun batchCrops(crops: List<Bitmap>): Pair<FloatArray, IntArray> {
+    fun batchCrops(crops: List<Bitmap>, bgr: Boolean = false, comicMode: Boolean = false): Pair<FloatArray, IntArray> {
         if (crops.isEmpty()) return Pair(FloatArray(0), IntArray(0))
         val maxWidth = crops.maxOf { it.width }.coerceAtMost(1024)
         val paddedMaxWidth = (((maxWidth + 3) / 4) * 4).coerceAtLeast(32)
         val batchSize = crops.size
         val tensor = FloatArray(batchSize * 3 * 48 * paddedMaxWidth)
-        tensor.fill(-1.0f) // Fill with -1.0f matching Python np.zeros(..., dtype=np.uint8) normalized via (0 - 127.5) / 127.5 = -1.0f
+        tensor.fill(-1.0f)
         val widths = IntArray(batchSize)
+        
+        // Comic preprocessing: doujin/manga speech bubbles are typically dark text on
+        // light paper, but noise, gradients, and dark gutters hurt CTC. We invert
+        // dark-background crops and apply a mild contrast stretch so thin Latin
+        // letterforms stand out. Applied to the OCR tensor only; color extraction
+        // below keeps reading the untouched crop pixels.
+        val contrast = if (comicMode) 1.15f else 1.0f
+        val bias = if (comicMode) 0.10f else 0.0f
         
         for (i in 0 until batchSize) {
             val bmp = crops[i]
@@ -212,23 +220,64 @@ class OcrPreProcessor @Inject constructor() {
             
             val pixels = IntArray(w * h)
             bmp.getPixels(pixels, 0, w, 0, 0, w, h)
-            
+
+            // Estimate brightness from the crop border (paper/gutter), not from
+            // glyph pixels, so dark speech bubbles are detected reliably.
+            var darkBubble = false
+            if (comicMode) {
+                var sum = 0L
+                var count = 0
+                val edgeX = (w / 8).coerceAtLeast(1)
+                val edgeY = (h / 8).coerceAtLeast(1)
+                for (y in 0 until h) {
+                    for (x in 0 until w) {
+                        if (x < edgeX || x >= w - edgeX || y < edgeY || y >= h - edgeY) {
+                            val c = pixels[y * w + x]
+                            val luma = (((c shr 16) and 0xFF) * 299 +
+                                ((c shr 8) and 0xFF) * 587 +
+                                (c and 0xFF) * 114) / 1000
+                            sum += luma
+                            count++
+                        }
+                    }
+                }
+                darkBubble = count > 0 && (sum / count) < 110
+            }
+
             val targetH = minOf(h, 48)
             for (y in 0 until targetH) {
                 for (x in 0 until w) {
                     val color = pixels[y * w + x]
-                    val r = ((color shr 16) and 0xFF)
-                    val g = ((color shr 8) and 0xFF)
-                    val b = (color and 0xFF)
+                    var r = ((color shr 16) and 0xFF)
+                    var g = ((color shr 8) and 0xFF)
+                    var b = (color and 0xFF)
+
+                    if (comicMode) {
+                        if (darkBubble) {
+                            r = 255 - r
+                            g = 255 - g
+                            b = 255 - b
+                        }
+                        // Mild contrast stretch around mid-gray.
+                        r = (((r - 128) * contrast + 128 + bias * 255).toInt()).coerceIn(0, 255)
+                        g = (((g - 128) * contrast + 128 + bias * 255).toInt()).coerceIn(0, 255)
+                        b = (((b - 128) * contrast + 128 + bias * 255).toInt()).coerceIn(0, 255)
+                    }
+
+                    // PP-OCRv5 Latin was exported with BGR input; the Japanese CTC
+                    // model expects RGB. Keep the channel order explicit per model.
+                    val c0 = if (bgr) b else r
+                    val c1 = g
+                    val c2 = if (bgr) r else b
                     
-                    val rf = (r - 127.5f) / 127.5f
-                    val gf = (g - 127.5f) / 127.5f
-                    val bf = (b - 127.5f) / 127.5f
+                    val c0f = (c0 - 127.5f) / 127.5f
+                    val c1f = (c1 - 127.5f) / 127.5f
+                    val c2f = (c2 - 127.5f) / 127.5f
                     
                     val baseIdx = i * (3 * 48 * paddedMaxWidth) + y * paddedMaxWidth + x
-                    tensor[baseIdx] = rf
-                    tensor[baseIdx + 48 * paddedMaxWidth] = gf
-                    tensor[baseIdx + 2 * 48 * paddedMaxWidth] = bf
+                    tensor[baseIdx] = c0f
+                    tensor[baseIdx + 48 * paddedMaxWidth] = c1f
+                    tensor[baseIdx + 2 * 48 * paddedMaxWidth] = c2f
                 }
             }
         }

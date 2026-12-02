@@ -15,7 +15,12 @@ class AlphabetDecoder @Inject constructor(
         private const val TAG = "MangaTranslator"
     }
 
-    private var dictionary: List<String> = emptyList()
+    private var japaneseVocabulary: List<String> = emptyList()
+    private val latinVocabulary: List<String> by lazy {
+        loadAssetDictionary("models/latin_ocr_dict.txt").also {
+            Log.i(TAG, "Loaded Latin OCR alphabet: ${it.size} tokens")
+        }
+    }
     private val blankIndex = 0
 
     init {
@@ -23,7 +28,7 @@ class AlphabetDecoder @Inject constructor(
     }
 
     fun loadAlphabet(file: File? = null) {
-        dictionary = try {
+        japaneseVocabulary = try {
             if (file != null && file.exists()) {
                 val lines = file.readLines().map { it.trimEnd('\n', '\r') }
                 Log.i(TAG, "Loaded alphabet from file: ${lines.size} tokens")
@@ -35,6 +40,19 @@ class AlphabetDecoder @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load alphabet: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    fun latinDictionary(): List<String> = latinVocabulary
+
+    private fun loadAssetDictionary(assetPath: String): List<String> {
+        return try {
+            context.assets.open(assetPath).bufferedReader().use { reader ->
+                reader.readLines().map { it.trimEnd('\n', '\r') }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load alphabet '$assetPath': ${e.message}", e)
             emptyList()
         }
     }
@@ -64,11 +82,13 @@ class AlphabetDecoder @Inject constructor(
         timeSteps: Int,
         vocabSize: Int,
         beamWidth: Int = 8,
-        topKPerStep: Int = 25
+        topKPerStep: Int = 25,
+        vocabulary: List<String>? = null
     ): DecodeResult {
         if (timeSteps <= 0 || vocabSize <= 0 || logits.isEmpty()) {
             return DecodeResult("", 0f, emptyList(), emptyList())
         }
+        val dictionary = vocabulary ?: japaneseVocabulary
 
         var currentBeams: Map<List<Int>, BeamState> = mapOf(
             emptyList<Int>() to BeamState(pBlank = 1.0, pNonBlank = 0.0, timesteps = emptyList())
@@ -176,7 +196,7 @@ class AlphabetDecoder @Inject constructor(
         val winningState = bestEntry?.value
 
         if (winningPrefix.isEmpty()) {
-            return decodeGreedy(logits, timeSteps, vocabSize)
+            return decodeGreedy(logits, timeSteps, vocabSize, vocabulary)
         }
 
         val chars = mutableListOf<String>()
@@ -205,7 +225,13 @@ class AlphabetDecoder @Inject constructor(
         return DecodeResult(fullText, confidence, validTimesteps, chars)
     }
 
-    fun decodeGreedy(logits: FloatArray, timeSteps: Int, vocabSize: Int): DecodeResult {
+    fun decodeGreedy(
+        logits: FloatArray,
+        timeSteps: Int,
+        vocabSize: Int,
+        vocabulary: List<String>? = null
+    ): DecodeResult {
+        val dictionary = vocabulary ?: japaneseVocabulary
         val validTimesteps = mutableListOf<Int>()
         val chars = mutableListOf<String>()
         var lastCh = blankIndex

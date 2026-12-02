@@ -8,12 +8,12 @@
 
 Native Android application based on [zyddnys/manga-image-translator](https://github.com/zyddnys/manga-image-translator), providing on-device AI manga translation, interactive text bubble correction, manual typesetting adjustment, and chapter batch processing powered by ONNX Runtime Mobile, OpenCV, and Jetpack Compose (Material Design 3).
 
-Optimized specifically for translating raw **Japanese Manga (`JA / JPN`)** into **English, and other target languages** directly on mobile devices with comic-grade typesetting and neural inpainting.
+Optimized for translating raw manga and comics on mobile devices with comic-grade typesetting and neural inpainting. The source language is configurable (Japanese by default, or auto-detect), and translations can target **English and other languages**. On-device OCR includes a Japanese manga pipeline and a dedicated Latin OCR model for English and other Latin-script comics.
 
 > [!WARNING]
 > ### Disclaimer
 > * **Hardware Requirements:** Running deep learning models directly on-device requires sufficient RAM and CPU processing. Performance depends on device specifications.
-> * **Source Language Specialization:** The on-device OCR model and dictionary are specialized for Japanese Manga typography (Kanji, Hiragana, Katakana, Romaji, and common comic symbols). Translating non-Japanese comics is not supported for now.
+> * **Source Language Specialization:** The source language is selectable in Settings and on the Translate/Batch screens. Japanese sources use Manga-OCR or the Japanese CTC recognizer. English and other Latin-script sources automatically use the dedicated Latin OCR model (PP-OCRv5) with left-to-right reading order. Non-Latin, non-Japanese sources fall back to the general CTC recognizer, so accuracy may be lower for those languages.
 > * **Edge Cases:** Highly distorted handwritten script, dense sound effects (SFX), or degraded low-resolution scans may require manual adjustment via the built-in interactive editors.
 
 ---
@@ -78,9 +78,12 @@ Optimized specifically for translating raw **Japanese Manga (`JA / JPN`)** into 
 
 ### 1. On-Device AI Pipeline
 * **Comic Text Detection (CTD):** Deep learning segmentation to identify dialogue bubbles, rectangular narrative boxes, and panel textlines across complex layouts.
-* **Dual OCR Engine Support:**
-  * **48px CTC OCR (Lightweight & Fast):** CRNN-based Japanese text recognition optimized for mobile performance.
+* **Multi-Engine OCR Support:**
+  * **48px CTC OCR (Lightweight & Fast):** CRNN-based Japanese text recognition optimized for mobile performance. It is the default fallback for non-Latin, non-Japanese sources.
+  * **Latin OCR (PP-OCRv5):** Dedicated recognizer for English and other Latin-script text, covering accented characters, digits, and punctuation with horizontal left-to-right reading.
+  * **Latin Comic OCR (PP-OCRv5 Comic):** Same PP-OCRv5 recognizer with comic-aware preprocessing (dark speech-bubble inversion and mild contrast enhancement) tuned for doujin, manga, and comic lettering. Latin-script sources use this mode automatically unless a Latin OCR option is explicitly selected.
   * **Manga-OCR (Full-Precision ViT + RoBERTa):** Vision Transformer encoder paired with an autoregressive RoBERTa decoder, delivering maximum accuracy on stylized Japanese manga typography, handwriting, and complex Kanji/Kana layouts.
+* **Configurable Source Language:** Pick the source language (Japanese by default) or **Auto-detect** in Settings or directly on the Translate/Batch screens. Japanese sources use Manga-OCR and right-to-left reading order; Latin-script sources automatically use Latin OCR and left-to-right reading order; other sources fall back to CTC OCR.
 * **AOT-GAN Inpainting:** Neural image inpainting that removes original Japanese text strokes while preserving background artwork and screentones.
 
 ### 2. Interactive Bubble Review & Text Editing
@@ -103,16 +106,24 @@ Optimized specifically for translating raw **Japanese Manga (`JA / JPN`)** into 
 * Automatic filename sorting for correct chapter page ordering.
 * Sequential pipeline processing with live stage progress indicators.
 * Page-level text bubble review and individual text editing for completed pages.
+* **Folder import:** Pick a folder with the Android system folder browser (SAF) and every image inside is imported recursively in natural filename order. No broad storage permission is required for the picked folder.
 * Chapter album grouping in the gallery database with multi-page reader support.
 
 ### 4. Translation Engines
 * Cloud API integration: **Claude**, **GLM**, **DeepL**, **Google Gemini**, **OpenAI**, **DeepSeek**, **Groq**, **OpenRouter**, and **Naver Papago**.
 * Encrypted local storage for provider API keys.
+* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Four curated models are offered:
+  * **HY-MT1.5 1.8B** — translation specialist, fast and low RAM (default).
+  * **Qwen2.5 3B Instruct** — balanced multilingual model.
+  * **Dolphin 3.0 Llama 3.2 3B** — uncensored, handles mature dialogue.
+  * **Qwen3 4B Abliterated** — uncensored, strongest quality, 8 GB RAM recommended.
+* Models are stored in app-private storage and are not bundled in the APK. The Local AI engine requires a 64-bit device and Android 9 (API 28) or newer.
+* OCR results are sent to the local model as numbered dialogue blocks. If a model skips a block, the translator retries that block individually; if a GGUF has no chat template, it falls back to raw prompt completion so OCR text is still translated.
 * Fast re-translate capability to switch engines without re-running OCR and inpainting.
 
 ### 5. Gallery & Reader
 * Chapter album grouping and single-page history cards.
-* Instant toggle between original Japanese scan and translated output.
+* Instant toggle between the original source scan and translated output.
 * Multi-select management with batch deletion.
 * Native image sharing via Android system share sheet.
 
@@ -179,7 +190,7 @@ graph TD
 
 1. **Detection:** CTD produces text probability maps to isolate speech bubble coordinates.
 2. **Review (Optional):** User inspects, adds, resizes, or removes detection boxes before OCR.
-3. **OCR:** 48px CTC model extracts Japanese characters from cropped text regions.
+3. **OCR:** The selected source language determines the recognizer. Japanese uses Manga-OCR when enabled (otherwise the 48px Japanese CTC model); English and other Latin-script sources automatically use the comic-tuned PP-OCRv5 Latin model (or the standard Latin model when explicitly chosen); other languages use the general CTC model.
 4. **Textline Merging:** Merges disjointed vertical/horizontal textlines belonging to the same bubble.
 5. **Translation:** Translates text via the configured translation engine.
 6. **Inpainting:** AOT-GAN neural network cleans Japanese text strokes from the original image.
@@ -213,13 +224,15 @@ app/src/main/assets/
     ├── alphabet-all-v5.txt       # CTC OCR dictionary
     ├── manga_ocr_vocab.txt       # Manga-OCR Japanese WordPiece vocabulary
     ├── ctd_detector.onnx         # Comic Text Detector
-    ├── ocr_ctc_48px.onnx         # 48px CTC OCR (default)
+    ├── ocr_ctc_48px.onnx         # 48px Japanese CTC OCR
+    ├── ocr_latin_ctc.onnx        # Latin OCR (PP-OCRv5, English/Latin script)
+    ├── latin_ocr_dict.txt        # Latin OCR character dictionary
     ├── aot_inpainter.onnx        # AOT-GAN Inpainting
     ├── manga_ocr_encoder.onnx    # Manga-OCR Vision Transformer (optional)
     └── manga_ocr_decoder.onnx    # Manga-OCR RoBERTa Autoregressive Decoder (optional)
 ```
 
-Pre-converted models can be downloaded from the repository Releases section or exported from base PyTorch checkpoints using the conversion scripts in `models/`.
+Pre-converted models can be downloaded from the repository Releases section or exported from base PyTorch checkpoints using the conversion scripts in `models/`. The Latin OCR model can be fetched directly with `bash models/download_latin_ocr.sh`.
 
 ### 3. Build APK
 ```bash
@@ -242,8 +255,11 @@ Generated APK output directory:
 ## Settings & Configuration
 
 The application **Settings** screen provides configuration for:
-* **OCR Engine:** Choose between **48px CTC OCR** (Fast & Lightweight) and **Manga-OCR** (Full-Precision Vision Transformer ViT + RoBERTa for complex fonts).
-* **Translation Engine:** Select default provider (DeepL, Gemini, OpenAI, Groq, DeepSeek, OpenRouter, Papago).
+* **OCR Engine:** Choose between **48px CTC OCR** (Fast & Lightweight), **Latin OCR** (PP-OCRv5 for English and Latin script, including accents), and **Manga-OCR** (Full-Precision Vision Transformer ViT + RoBERTa for complex Japanese fonts).
+* **Source Language:** Select the input language or **Auto-detect**. Japanese (the default) enables Manga-OCR and right-to-left reading order; English and other Latin-script sources automatically use Latin OCR and left-to-right reading order; other non-Latin sources use the general CTC recognizer.
+* **Translation Engine:** Select default provider (DeepL, Gemini, OpenAI, Groq, DeepSeek, OpenRouter, Papago) or **Local AI (Offline)**.
+* **Local AI Models:** Download, select, or delete a GGUF model under **Local AI (Offline)** in Settings. Downloads show live progress and require free storage roughly equal to the model size.
+* **Gallery Access:** The app requests full photo access using the Android 13/14 media permission model (`READ_MEDIA_IMAGES` and `READ_MEDIA_VISUAL_USER_SELECTED`), while the system Photo Picker remains available without full access.
 * **API Keys:** Securely input and store provider keys.
 * **Target Language:** Select default output language (English, etc.).
 * **Storage Management:** View and clear translation cache and historical rendered image files.
@@ -254,6 +270,8 @@ The application **Settings** screen provides configuration for:
 
 * **Base Project:** [zyddnys/manga-image-translator](https://github.com/zyddnys/manga-image-translator) for the original research, pipeline architecture, and training pipelines.
 * **Manga-OCR:** [kha-white/manga-ocr](https://github.com/kha-white/manga-ocr) for the state-of-the-art Japanese manga Vision Transformer OCR model.
+* **Latin OCR:** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv5 Latin recognition model (Apache-2.0), using the official ONNX export.
+* **Local LLM:** [java-llama.cpp](https://github.com/bernardladenthin/java-llama.cpp) (`net.ladenthin:llama-android`, MIT) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) for on-device GGUF inference. Model weights are downloaded from Hugging Face under their respective licenses.
 * **Comic Text Detector:** [dmMaze/ComicTextDetector](https://github.com/dmMaze/ComicTextDetector) for the deep learning text detection model.
 * **Neural Inpainting:** [AOT-GAN](https://github.com/researchmm/AOT-GAN-for-Inpainting) for background reconstruction.
 * **Typography:** *CC Wild Words Roman* comic typeface.

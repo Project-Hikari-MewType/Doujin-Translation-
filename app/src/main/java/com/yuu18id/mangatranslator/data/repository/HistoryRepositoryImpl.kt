@@ -127,7 +127,7 @@ class HistoryRepositoryImpl @Inject constructor(
         val entity = TranslationHistoryEntity(
             thumbnailPath = origFile.absolutePath,
             resultPath = transFile.absolutePath,
-            sourceLang = result.config.translator.sourceLang?.name ?: "JPN",
+            sourceLang = result.config.translator.sourceLang?.name ?: "AUTO",
             targetLang = result.config.translator.targetLang.name,
             translatorType = result.config.translator.translatorType.name,
             textBlockCount = result.textBlocks.size,
@@ -192,7 +192,7 @@ class HistoryRepositoryImpl @Inject constructor(
         // 6. Update database record in-place
         val updatedEntity = existing.copy(
             resultPath = transFile.absolutePath,
-            sourceLang = result.config.translator.sourceLang?.name ?: existing.sourceLang,
+            sourceLang = result.config.translator.sourceLang?.name ?: "AUTO",
             targetLang = result.config.translator.targetLang.name,
             translatorType = result.config.translator.translatorType.name,
             textBlockCount = result.textBlocks.size,
@@ -255,7 +255,7 @@ class HistoryRepositoryImpl @Inject constructor(
         id = id,
         thumbnailPath = thumbnailPath,
         resultPath = resultPath,
-        sourceLang = runCatching { Language.valueOf(sourceLang) }.getOrDefault(Language.JPN),
+        sourceLang = if (sourceLang == "AUTO") null else runCatching { Language.valueOf(sourceLang) }.getOrDefault(Language.JPN),
         targetLang = runCatching { Language.valueOf(targetLang) }.getOrDefault(Language.ENG),
         translatorType = runCatching { TranslatorType.valueOf(translatorType) }.getOrDefault(TranslatorType.NONE),
         textBlockCount = textBlockCount,

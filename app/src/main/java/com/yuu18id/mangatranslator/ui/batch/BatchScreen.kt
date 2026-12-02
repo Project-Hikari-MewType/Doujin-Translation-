@@ -56,6 +56,14 @@ fun BatchScreen(
         }
     }
 
+    val folderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri: Uri? ->
+        if (treeUri != null) {
+            viewModel.addFolder(treeUri)
+        }
+    }
+
     var showClearDialog by remember { mutableStateOf(false) }
     var showRenameAlbumDialog by remember { mutableStateOf(false) }
     var albumNameInput by remember { mutableStateOf("") }
@@ -135,6 +143,14 @@ fun BatchScreen(
                         }
                     },
                     actions = {
+                        if (!uiState.isProcessing) {
+                            IconButton(onClick = { folderPicker.launch(null) }) {
+                                Icon(
+                                    Icons.Default.FolderOpen,
+                                    contentDescription = stringResource(R.string.batch_import_folder)
+                                )
+                            }
+                        }
                         if (uiState.pages.isNotEmpty() && !uiState.isProcessing) {
                             IconButton(onClick = viewModel::sortByFileName) {
                                 Icon(Icons.Default.SortByAlpha, contentDescription = stringResource(R.string.batch_sort_filename))
@@ -215,6 +231,15 @@ fun BatchScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.batch_select_pages))
                         }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = { folderPicker.launch(null) },
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                        ) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.batch_import_folder))
+                        }
                     }
                 }
             } else {
@@ -232,6 +257,7 @@ fun BatchScreen(
                         isTranslating = uiState.isProcessing,
                         isReviewModeEnabled = uiState.isReviewModeEnabled,
                         showReviewToggle = true,
+                        onSourceLangChanged = viewModel::setSourceLang,
                         onTargetLangChanged = viewModel::setTargetLang,
                         onTranslatorTypeChanged = viewModel::setTranslatorType,
                         onToggleReviewMode = viewModel::toggleReviewMode

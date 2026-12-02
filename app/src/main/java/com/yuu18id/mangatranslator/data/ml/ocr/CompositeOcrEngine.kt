@@ -30,6 +30,13 @@ class CompositeOcrEngine @Inject constructor(
                 Log.i(TAG, "▶ Running Manga-OCR (Full FP32 Vision Transformer)...")
                 mangaOcrEngine.recognize(image, textRegions, config)
             }
+            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC -> {
+                Log.i(
+                    TAG,
+                    "▶ Running Latin OCR (PP-OCRv5, comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})..."
+                )
+                ctcOcrEngine.recognize(image, textRegions, config)
+            }
             else -> {
                 Log.i(TAG, "▶ Running CTC OCR (48px ConvNeXt)...")
                 ctcOcrEngine.recognize(image, textRegions, config)
@@ -46,6 +53,13 @@ class CompositeOcrEngine @Inject constructor(
             OcrType.MANGA_OCR -> {
                 Log.i(TAG, "▶ Running Manga-OCR on Speech Bubbles (Full FP32 ViT)...")
                 mangaOcrEngine.recognizeBlocks(image, blocks, config)
+            }
+            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC -> {
+                Log.i(
+                    TAG,
+                    "▶ Running Latin OCR on Speech Bubbles (comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})..."
+                )
+                ctcOcrEngine.recognizeBlocks(image, blocks, config)
             }
             else -> {
                 Log.i(TAG, "▶ Running CTC OCR on Speech Bubbles...")

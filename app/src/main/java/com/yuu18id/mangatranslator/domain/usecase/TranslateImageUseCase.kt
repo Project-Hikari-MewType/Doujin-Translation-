@@ -14,6 +14,8 @@ import com.yuu18id.mangatranslator.data.textline.ReadingOrderSorter
 import com.yuu18id.mangatranslator.data.textline.TextPostProcessor
 import com.yuu18id.mangatranslator.data.textline.TextlineMerger
 import com.yuu18id.mangatranslator.data.translation.TranslatorFactory
+import com.yuu18id.mangatranslator.domain.model.Language
+import com.yuu18id.mangatranslator.domain.model.OcrType
 import com.yuu18id.mangatranslator.domain.model.PipelineStage
 import com.yuu18id.mangatranslator.domain.model.PipelineState
 import com.yuu18id.mangatranslator.domain.model.Quadrilateral
@@ -121,7 +123,40 @@ class TranslateImageUseCase @Inject constructor(
         startTime: Long
     ): Flow<PipelineState> = flow {
         coroutineScope {
-            val isMangaOcr = config.ocr.ocrType == com.yuu18id.mangatranslator.domain.model.OcrType.MANGA_OCR
+            val sourceLang = config.translator.sourceLang
+
+            // Pick the recognizer that matches the source language:
+            // - Latin-script sources use the dedicated Latin OCR model.
+            // - Manga-OCR is trained exclusively on Japanese manga typography, so
+            //   other non-Japanese sources fall back to the general CTC recognizer.
+            val effectiveOcrType = when {
+                sourceLang != null && sourceLang.isLatinScript -> {
+                    // Explicit Latin choices (standard or comic) are respected;
+                    // otherwise default to the comic-tuned variant.
+                    val explicitLatin = config.ocr.ocrType == OcrType.OCR_LATIN_CTC ||
+                        config.ocr.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+                    val latinType = if (explicitLatin) config.ocr.ocrType else OcrType.OCR_LATIN_COMIC_CTC
+                    if (!explicitLatin) {
+                        Log.i(
+                            TAG,
+                            "Latin-script source $sourceLang -> using Comic Latin OCR (PP-OCRv5)"
+                        )
+                    }
+                    latinType
+                }
+                config.ocr.ocrType == OcrType.MANGA_OCR &&
+                    sourceLang != null &&
+                    sourceLang != Language.JPN -> {
+                    Log.w(
+                        TAG,
+                        "Manga-OCR is Japanese-only; falling back to CTC OCR for source language $sourceLang"
+                    )
+                    OcrType.OCR_48PX_CTC
+                }
+                else -> config.ocr.ocrType
+            }
+            val effectiveOcrConfig = config.ocr.copy(ocrType = effectiveOcrType)
+            val isMangaOcr = effectiveOcrType == OcrType.MANGA_OCR
 
             // Concurrently start Inpainting in background only for lightweight CTC OCR
             val inpaintingDeferred = if (!isMangaOcr) {
@@ -146,15 +181,16 @@ class TranslateImageUseCase @Inject constructor(
                 currentStage = PipelineStage.OCR
                 emit(PipelineState.Progress(currentStage, 0.35f, "Reading speech bubbles (Manga-OCR)..."))
                 val ocrStart = System.currentTimeMillis()
-                mergedBlocks = ocrEngine.recognizeBlocks(image, initialBlocks, config.ocr)
+                mergedBlocks = ocrEngine.recognizeBlocks(image, initialBlocks, effectiveOcrConfig)
                 Log.i(TAG, "✓ [2/7 OCR] Manga-OCR recognized ${mergedBlocks.size} speech bubbles in ${System.currentTimeMillis() - ocrStart}ms")
             } else {
-                // Standard Fast CTC OCR Pipeline:
+                // Standard Fast CTC OCR Pipeline (Japanese or Latin recognizer):
+                val ocrLabel = if (effectiveOcrType == OcrType.OCR_LATIN_CTC) "Latin OCR" else "CTC OCR"
                 currentStage = PipelineStage.OCR
-                emit(PipelineState.Progress(currentStage, 0.3f, "Reading text (CTC OCR)..."))
+                emit(PipelineState.Progress(currentStage, 0.3f, "Reading text ($ocrLabel)..."))
                 val ocrStart = System.currentTimeMillis()
-                val ocrResults = ocrEngine.recognize(image, textlines, config.ocr)
-                Log.i(TAG, "✓ [2/7 OCR] Recognized ${ocrResults.size} textlines in ${System.currentTimeMillis() - ocrStart}ms")
+                val ocrResults = ocrEngine.recognize(image, textlines, effectiveOcrConfig)
+                Log.i(TAG, "✓ [2/7 OCR] $ocrLabel recognized ${ocrResults.size} textlines in ${System.currentTimeMillis() - ocrStart}ms")
                 ocrResults.forEachIndexed { i, q ->
                     Log.i(TAG, "   OCR Line $i: \"${q.text}\" (prob=${q.prob})")
                 }
@@ -164,7 +200,12 @@ class TranslateImageUseCase @Inject constructor(
                 mergedBlocks = textlineMerger.merge(ocrResults)
             }
 
-            mergedBlocks = readingOrderSorter.sort(mergedBlocks, isRtl = true)
+            // Japanese/Chinese/Arabic comics usually read right-to-left; other
+            // source languages (e.g. English/Western comics) read left-to-right.
+            mergedBlocks = readingOrderSorter.sort(
+                mergedBlocks,
+                isRtl = sourceLang?.isRightToLeft ?: true
+            )
             val balancedBlocks = mergedBlocks.map { block ->
                 val balancedText = bracketBalancer.balance(block.text)
                 block.copy(text = balancedText)

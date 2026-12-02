@@ -26,6 +26,8 @@ class OnnxModelManager @Inject constructor(
         CTD_DETECTOR_INT8("ctd_detector_int8.onnx"),
         OCR_CTC_48PX("ocr_ctc_48px.onnx"),
         OCR_CTC_48PX_INT8("ocr_ctc_48px_int8.onnx"),
+        OCR_LATIN_CTC("ocr_latin_ctc.onnx"),
+        OCR_LATIN_CTC_INT8("ocr_latin_ctc_int8.onnx"),
         AOT_INPAINTER("aot_inpainter.onnx"),
         AOT_INPAINTER_INT8("aot_inpainter_int8.onnx"),
         MANGA_OCR_ENCODER("manga_ocr_encoder.onnx"),

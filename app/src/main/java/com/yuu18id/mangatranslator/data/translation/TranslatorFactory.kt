@@ -9,6 +9,7 @@ import com.yuu18id.mangatranslator.data.translation.gemini.GeminiTranslator
 import com.yuu18id.mangatranslator.data.translation.glm.GlmTranslator
 import com.yuu18id.mangatranslator.data.translation.google.GoogleTranslator
 import com.yuu18id.mangatranslator.data.translation.groq.GroqTranslator
+import com.yuu18id.mangatranslator.data.translation.local.LocalLlmTranslator
 import com.yuu18id.mangatranslator.data.translation.openai.OpenAiTranslator
 import com.yuu18id.mangatranslator.data.translation.openrouter.OpenRouterTranslator
 import com.yuu18id.mangatranslator.data.translation.papago.PapagoTranslator
@@ -29,7 +30,8 @@ class TranslatorFactory @Inject constructor(
     private val glmTranslatorProvider: Provider<GlmTranslator>,
     private val customOpenAiTranslatorProvider: Provider<CustomOpenAiTranslator>,
     private val googleTranslatorProvider: Provider<GoogleTranslator>,
-    private val papagoTranslatorProvider: Provider<PapagoTranslator>
+    private val papagoTranslatorProvider: Provider<PapagoTranslator>,
+    private val localLlmTranslatorProvider: Provider<LocalLlmTranslator>
 ) {
 
     fun getTranslator(type: TranslatorType): CloudTranslator {
@@ -45,6 +47,7 @@ class TranslatorFactory @Inject constructor(
             TranslatorType.CUSTOM -> customOpenAiTranslatorProvider.get()
             TranslatorType.GOOGLE -> googleTranslatorProvider.get()
             TranslatorType.PAPAGO -> papagoTranslatorProvider.get()
+            TranslatorType.LOCAL_LLM -> localLlmTranslatorProvider.get()
             TranslatorType.NONE -> NoOpTranslator
             else -> throw IllegalArgumentException("Unsupported translator type: $type")
         }

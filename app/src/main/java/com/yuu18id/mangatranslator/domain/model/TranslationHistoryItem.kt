@@ -7,7 +7,8 @@ data class TranslationHistoryItem(
     val id: Long,
     val thumbnailPath: String,
     val resultPath: String,
-    val sourceLang: Language,
+    /** Null means the source language was auto-detected by the translation engine. */
+    val sourceLang: Language?,
     val targetLang: Language,
     val translatorType: TranslatorType,
     val textBlockCount: Int,

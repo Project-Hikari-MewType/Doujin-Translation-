@@ -48,7 +48,17 @@ python export_aot_onnx.py
 - **Output:** `aot_generator.onnx`
 - **Expected Size:** ~150 MB
 
-### 4. Manga-OCR (ViT + RoBERTa)
+### 4. Latin OCR (PP-OCRv5 Latin)
+Downloads the PP-OCRv5 Latin recognition model (official ONNX export).
+```bash
+bash download_latin_ocr.sh
+```
+- **Downloads:** `ocr_latin_ctc.onnx` directly into `app/src/main/assets/models/`
+- **Dictionary:** `app/src/main/assets/models/latin_ocr_dict.txt` (bundled in the repository, 838 classes)
+- **Expected Size:** ~7.7 MB
+- **Coverage:** English and other Latin-script languages, including accented characters and extended punctuation.
+
+### 5. Manga-OCR (ViT + RoBERTa)
 Exports the state-of-the-art Manga-OCR model into split Vision Transformer encoder and RoBERTa autoregressive decoder ONNX graphs.
 - **Components:**
   - `manga_ocr_encoder.onnx` (ViT patch embedding & 12 transformer encoder blocks) ~343 MB

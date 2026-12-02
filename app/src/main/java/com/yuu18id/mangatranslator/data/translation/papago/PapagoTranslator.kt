@@ -59,12 +59,9 @@ class PapagoTranslator @Inject constructor(
         val clientId = parts.getOrNull(0) ?: apiKey
         val clientSecret = parts.getOrNull(1) ?: ""
 
-        val targetLangCode = config.targetLang.code.lowercase().let {
-            if (it == "eng") "en" else if (it == "jpn") "ja" else if (it == "kor") "ko" else it.take(2)
-        }
-        val sourceLangCode = config.sourceLang?.code?.lowercase()?.let {
-            if (it == "eng") "en" else if (it == "jpn") "ja" else if (it == "kor") "ko" else it.take(2)
-        } ?: "ko"
+        val targetLangCode = toPapagoCode(config.targetLang)
+        // Papago supports auto-detection when source is omitted/auto.
+        val sourceLangCode = config.sourceLang?.let { toPapagoCode(it) } ?: "auto"
 
         val semaphore = Semaphore(3)
         return coroutineScope {
@@ -100,6 +97,27 @@ class PapagoTranslator @Inject constructor(
                     }
                 }
             }.awaitAll()
+        }
+    }
+
+    private fun toPapagoCode(lang: com.yuu18id.mangatranslator.domain.model.Language): String {
+        return when (lang) {
+            com.yuu18id.mangatranslator.domain.model.Language.ENG -> "en"
+            com.yuu18id.mangatranslator.domain.model.Language.JPN -> "ja"
+            com.yuu18id.mangatranslator.domain.model.Language.KOR -> "ko"
+            com.yuu18id.mangatranslator.domain.model.Language.CHS -> "zh-CN"
+            com.yuu18id.mangatranslator.domain.model.Language.CHT -> "zh-TW"
+            com.yuu18id.mangatranslator.domain.model.Language.FRA -> "fr"
+            com.yuu18id.mangatranslator.domain.model.Language.DEU -> "de"
+            com.yuu18id.mangatranslator.domain.model.Language.ESP -> "es"
+            com.yuu18id.mangatranslator.domain.model.Language.IND -> "id"
+            com.yuu18id.mangatranslator.domain.model.Language.ITA -> "it"
+            com.yuu18id.mangatranslator.domain.model.Language.POR -> "pt"
+            com.yuu18id.mangatranslator.domain.model.Language.RUS -> "ru"
+            com.yuu18id.mangatranslator.domain.model.Language.VIE -> "vi"
+            com.yuu18id.mangatranslator.domain.model.Language.ARA -> "ar"
+            com.yuu18id.mangatranslator.domain.model.Language.THA -> "th"
+            else -> lang.code.lowercase().take(2)
         }
     }
 
