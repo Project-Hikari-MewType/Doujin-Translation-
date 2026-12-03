@@ -94,3 +94,16 @@ python quantize_models.py
 2. Copy them to your Android project's `app/src/main/assets/models/` directory or push directly to device storage (`/sdcard/Android/data/com.yuu18id.mangatranslator/files/models/`).
 3. Ensure `alphabet-all-v5.txt` and `manga_ocr_vocab.txt` are in `app/src/main/assets/models/`.
 4. Use the ONNX Runtime Android library in your app to load and infer these models!
+
+## Models intentionally not bundled
+
+**Sugoi V4 (ja-en)** is a Japanese-to-English CTranslate2/MarianMT model. It is
+neither a GGUF file nor an ONNX recognizer, so the on-device engines in this app
+(llama.cpp for translation, ONNX Runtime for OCR) cannot load it. Manga-OCR plus a
+GGUF translator already covers the Japanese-to-target path, so Sugoi is skipped
+rather than shipped as a broken download.
+
+**MangaLMM** (hal-utokyo) is a Qwen2.5-VL-7B vision-language model (~16.6 GB
+safetensors, Transformers only). There is no GGUF/ONNX export and it needs a
+VLM runtime that llama.cpp does not provide, so it is not usable on 4-10 GB
+Android devices.

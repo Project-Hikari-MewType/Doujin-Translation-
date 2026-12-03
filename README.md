@@ -113,23 +113,27 @@ Optimized for translating raw manga and comics on mobile devices with comic-grad
 ### 4. Translation Engines
 * Cloud API integration: **Claude**, **GLM**, **DeepL**, **Google Gemini**, **OpenAI**, **DeepSeek**, **Groq**, **OpenRouter**, and **Naver Papago**.
 * Encrypted local storage for provider API keys.
-* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Sixteen curated models are offered — all uncensored ones fit 4–10 GB RAM (largest needs 10 GB). Every model translates Japanese, Chinese, or English dialogue (including explicit/NSFW words) into natural Indonesian without refusing:
+* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Nineteen curated models are offered — all uncensored ones fit 4–10 GB RAM (largest needs 10 GB). Every model translates Japanese, Chinese, or English dialogue (including explicit/NSFW words) into natural Indonesian without refusing:
   * **HY-MT1.5 1.8B** — translation specialist, fast and low RAM (default).
-  * **LFM2.5 1.2B Kimi Thinking (Uncensored)** — small uncensored Kimi-distilled model, very low RAM.
-  * **Dolphin 3.0 Llama 3.2 3B** — uncensored, handles mature dialogue.
-  * **Qwen3 4B Abliterated** — uncensored, fast and light.
-  * **Qwen2.5 7B Abliterated** — uncensored, multilingual (JA/ZH/EN), 8 GB RAM.
-  * **Dolphin 2.9 Llama 3 8B** — uncensored NSFW/mature-dialogue classic, 8 GB RAM.
-  * **Dolphin 3.0 Llama 3.1 8B Abliterated** — uncensored 8B, mature/explicit dialogue, 8 GB RAM.
-  * **Qwen3 8B Abliterated** — strongest multilingual uncensored 8B in this class, 8 GB RAM.
-  * **Huihui-Qwen3-8B-abliterated-v2** — uncensored Qwen3 8B, strong translation quality, 8 GB RAM.
-  * **Llama 3.1 8B Instruct Abliterated** — uncensored Llama 3.1 8B, 8 GB RAM.
-  * **Sailor2-8B-Chat-Uncensored** — uncensored 8B chat model tuned for Japanese/SEA languages, 8 GB RAM.
-  * **SakuraLLM 7B** — Japanese→Chinese light-novel/galgame specialist with adult content intact, 8 GB RAM.
-  * **Gemma-4-E4B-it-OBLITERATED** — uncensored 4B-effective Gemma 4, strong instruction following, 8 GB RAM.
-  * **Yi 1.5 9B Abliterated** — uncensored 9B, best for Chinese (manhua) dialogue, 8 GB RAM.
-  * **Gemma 2 9B Abliterated** — uncensored Gemma 2 9B, strong multilingual, 10 GB RAM.
-  * **GLM-4 9B Abliterated** — uncensored 9B, strongest Chinese wording, 10 GB RAM.
+  * **Sailor2 1B Chat** - smallest Sailor2 chat, 4 GB RAM, multilingual (JA/ZH/SEA).
+  * **LFM2.5 1.2B Kimi Thinking (Uncensored)** - smallest uncensored model, very low RAM.
+  * **HY-MT1.5 1.8B** - translation specialist, fast and low RAM (default).
+  * **Sakura 1.5B** - Japanese to Chinese light-novel/galgame model, 6 GB RAM.
+  * **Dolphin 3.0 Llama 3.2 3B** - uncensored, handles mature dialogue.
+  * **Qwen3 4B Abliterated** - uncensored, fast and light.
+  * **SakuraLLM 7B** - Japanese to Chinese light-novel/galgame specialist, 8 GB RAM.
+  * **Qwen2.5 7B Abliterated** - uncensored, multilingual (JA/ZH/EN), 8 GB RAM.
+  * **Dolphin 2.9 Llama 3 8B** - uncensored NSFW/mature-dialogue classic, 8 GB RAM.
+  * **Dolphin 3.0 Llama 3.1 8B Abliterated** - uncensored 8B, mature/explicit dialogue, 8 GB RAM.
+  * **Llama 3.1 8B Instruct Abliterated** - uncensored Llama 3.1 8B, 8 GB RAM.
+  * **Gemma-4-E4B-it** - base instruct Gemma 4, strong multilingual, 8 GB RAM.
+  * **Qwen3 8B Abliterated** - strongest multilingual uncensored 8B in this class, 8 GB RAM.
+  * **Huihui-Qwen3-8B-abliterated-v2** - uncensored Qwen3 8B, strong translation quality, 8 GB RAM.
+  * **Sailor2-8B-Chat-Uncensored** - uncensored 8B chat model tuned for Japanese/SEA languages, 8 GB RAM.
+  * **Gemma-4-E4B-it-OBLITERATED** - uncensored 4B-effective Gemma 4, strong instruction following, 8 GB RAM.
+  * **Yi 1.5 9B Abliterated** - uncensored 9B, best for Chinese (manhua) dialogue, 8 GB RAM.
+  * **Gemma 2 9B Abliterated** - uncensored Gemma 2 9B, strong multilingual, 10 GB RAM.
+  * **GLM-4 9B Abliterated** - uncensored 9B, strongest Chinese wording, 10 GB RAM.
 * Models are stored in app-private storage and are not bundled in the APK. The Local AI engine requires a 64-bit device and Android 9 (API 28) or newer.
 * OCR results are sent to the local model as numbered dialogue blocks. If a model skips a block, the translator retries that block individually; if a GGUF has no chat template, it falls back to raw prompt completion so OCR text is still translated.
 * Fast re-translate capability to switch engines without re-running OCR and inpainting.
