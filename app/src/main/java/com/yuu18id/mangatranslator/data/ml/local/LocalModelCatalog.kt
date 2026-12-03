@@ -145,6 +145,28 @@ object LocalModelCatalog {
             description = "Uncensored Sailor2 8B tuned for Japanese/multilingual chat with no refusals on mature content. Fits 8–12 GB RAM."
         ),
         LocalModelInfo(
+            id = "sakura_7b_qwen2_5",
+            displayName = "SakuraLLM 7B (Japanese → Chinese Specialist)",
+            repoId = "SakuraLLM/Sakura-7B-Qwen2.5-v1.0-GGUF",
+            fileName = "sakura-7b-qwen2.5-v1.0-iq4xs.gguf",
+            sizeBytes = 4_250_298_208L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "SakuraLLM is fine-tuned for Japanese light-novel and galgame dialogue with adult content left intact. Best for Japanese doujin; strongest when the target is Chinese, but follows Indonesian instructions reasonably. Fits 8 GB RAM."
+        ),
+        LocalModelInfo(
+            id = "gemma4_e4b_it_obliterated",
+            displayName = "Gemma-4-E4B-it-OBLITERATED",
+            repoId = "Abiray/gemma-4-E4B-it-OBLITERATED-GGUF",
+            fileName = "gemma-4-E4B-it-obliterated-Q4_K_M.gguf",
+            sizeBytes = 5_302_272_192L,
+            minRamGb = 8,
+            uncensored = true,
+            recommended = false,
+            description = "Uncensored Gemma 4 E4B-it with the refusal direction removed. Efficient 4B-effective model with strong instruction following for dialogue. Fits 8–10 GB RAM."
+        ),
+        LocalModelInfo(
             id = "gemma2_9b_it_abliterated",
             displayName = "Gemma 2 9B Abliterated (Uncensored)",
             repoId = "bartowski/gemma-2-9b-it-abliterated-GGUF",

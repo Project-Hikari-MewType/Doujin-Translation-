@@ -144,6 +144,14 @@ class TranslateImageUseCase @Inject constructor(
                     }
                     latinType
                 }
+                (sourceLang == Language.CHS || sourceLang == Language.CHT) &&
+                    config.ocr.ocrType == OcrType.OCR_48PX_CTC -> {
+                    Log.i(
+                        TAG,
+                        "Chinese source $sourceLang -> using PP-OCRv6 Multilingual OCR"
+                    )
+                    OcrType.OCR_V6_CTC
+                }
                 config.ocr.ocrType == OcrType.MANGA_OCR &&
                     sourceLang != null &&
                     sourceLang != Language.JPN -> {
@@ -185,7 +193,11 @@ class TranslateImageUseCase @Inject constructor(
                 Log.i(TAG, "✓ [2/7 OCR] Manga-OCR recognized ${mergedBlocks.size} speech bubbles in ${System.currentTimeMillis() - ocrStart}ms")
             } else {
                 // Standard Fast CTC OCR Pipeline (Japanese or Latin recognizer):
-                val ocrLabel = if (effectiveOcrType == OcrType.OCR_LATIN_CTC) "Latin OCR" else "CTC OCR"
+                val ocrLabel = when (effectiveOcrType) {
+                    OcrType.OCR_LATIN_CTC -> "Latin OCR"
+                    OcrType.OCR_V6_CTC -> "PP-OCRv6 OCR"
+                    else -> "CTC OCR"
+                }
                 currentStage = PipelineStage.OCR
                 emit(PipelineState.Progress(currentStage, 0.3f, "Reading text ($ocrLabel)..."))
                 val ocrStart = System.currentTimeMillis()

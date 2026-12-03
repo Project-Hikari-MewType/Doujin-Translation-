@@ -82,6 +82,7 @@ Optimized for translating raw manga and comics on mobile devices with comic-grad
   * **48px CTC OCR (Lightweight & Fast):** CRNN-based Japanese text recognition optimized for mobile performance. It is the default fallback for non-Latin, non-Japanese sources.
   * **Latin OCR (PP-OCRv5):** Dedicated recognizer for English and other Latin-script text, covering accented characters, digits, and punctuation with horizontal left-to-right reading.
   * **Latin Comic OCR (PP-OCRv5 Comic):** Same PP-OCRv5 recognizer with comic-aware preprocessing (dark speech-bubble inversion and mild contrast enhancement) tuned for doujin, manga, and comic lettering. Latin-script sources use this mode automatically unless a Latin OCR option is explicitly selected.
+  * **PP-OCRv6 Multilingual OCR (Alternative):** 2026 PaddleOCR recognizer with an 18,700-character dictionary covering Japanese, Simplified/Traditional Chinese, English, and Latin script. Auto-selected for Chinese sources, and available as a manual option in Settings. Lightweight (~21 MB) and runs on-device.
   * **Manga-OCR (Full-Precision ViT + RoBERTa):** Vision Transformer encoder paired with an autoregressive RoBERTa decoder, delivering maximum accuracy on stylized Japanese manga typography, handwriting, and complex Kanji/Kana layouts.
 * **Configurable Source Language:** Pick the source language (Japanese by default) or **Auto-detect** in Settings or directly on the Translate/Batch screens. Japanese sources use Manga-OCR and right-to-left reading order; Latin-script sources automatically use Latin OCR and left-to-right reading order; other sources fall back to CTC OCR.
 * **AOT-GAN Inpainting:** Neural image inpainting that removes original Japanese text strokes while preserving background artwork and screentones.
@@ -112,7 +113,7 @@ Optimized for translating raw manga and comics on mobile devices with comic-grad
 ### 4. Translation Engines
 * Cloud API integration: **Claude**, **GLM**, **DeepL**, **Google Gemini**, **OpenAI**, **DeepSeek**, **Groq**, **OpenRouter**, and **Naver Papago**.
 * Encrypted local storage for provider API keys.
-* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Fourteen curated models are offered — all uncensored ones fit 4–10 GB RAM (largest needs 10 GB). Every model translates Japanese, Chinese, or English dialogue (including explicit/NSFW words) into natural Indonesian without refusing:
+* **Local AI (Offline):** Download a GGUF model once from Hugging Face and translate entirely on-device with llama.cpp. Sixteen curated models are offered — all uncensored ones fit 4–10 GB RAM (largest needs 10 GB). Every model translates Japanese, Chinese, or English dialogue (including explicit/NSFW words) into natural Indonesian without refusing:
   * **HY-MT1.5 1.8B** — translation specialist, fast and low RAM (default).
   * **LFM2.5 1.2B Kimi Thinking (Uncensored)** — small uncensored Kimi-distilled model, very low RAM.
   * **Dolphin 3.0 Llama 3.2 3B** — uncensored, handles mature dialogue.
@@ -124,6 +125,8 @@ Optimized for translating raw manga and comics on mobile devices with comic-grad
   * **Huihui-Qwen3-8B-abliterated-v2** — uncensored Qwen3 8B, strong translation quality, 8 GB RAM.
   * **Llama 3.1 8B Instruct Abliterated** — uncensored Llama 3.1 8B, 8 GB RAM.
   * **Sailor2-8B-Chat-Uncensored** — uncensored 8B chat model tuned for Japanese/SEA languages, 8 GB RAM.
+  * **SakuraLLM 7B** — Japanese→Chinese light-novel/galgame specialist with adult content intact, 8 GB RAM.
+  * **Gemma-4-E4B-it-OBLITERATED** — uncensored 4B-effective Gemma 4, strong instruction following, 8 GB RAM.
   * **Yi 1.5 9B Abliterated** — uncensored 9B, best for Chinese (manhua) dialogue, 8 GB RAM.
   * **Gemma 2 9B Abliterated** — uncensored Gemma 2 9B, strong multilingual, 10 GB RAM.
   * **GLM-4 9B Abliterated** — uncensored 9B, strongest Chinese wording, 10 GB RAM.
@@ -200,7 +203,7 @@ graph TD
 
 1. **Detection:** CTD produces text probability maps to isolate speech bubble coordinates.
 2. **Review (Optional):** User inspects, adds, resizes, or removes detection boxes before OCR.
-3. **OCR:** The selected source language determines the recognizer. Japanese uses Manga-OCR when enabled (otherwise the 48px Japanese CTC model); English and other Latin-script sources automatically use the comic-tuned PP-OCRv5 Latin model, or the standard Latin model when explicitly chosen; other languages use the general CTC model.
+3. **OCR:** The selected source language determines the recognizer. Japanese uses Manga-OCR when enabled (otherwise the 48px Japanese CTC model); Chinese sources automatically use PP-OCRv6, which also covers Japanese and English when selected manually; English and other Latin-script sources automatically use the comic-tuned PP-OCRv5 Latin model, or the standard Latin model when explicitly chosen; other languages use the general CTC model.
 4. **Textline Merging:** Merges disjointed vertical/horizontal textlines belonging to the same bubble.
 5. **Translation:** Translates text via the configured translation engine.
 6. **Inpainting:** AOT-GAN neural network cleans Japanese text strokes from the original image.
@@ -281,6 +284,7 @@ The application **Settings** screen provides configuration for:
 * **Base Project:** [zyddnys/manga-image-translator](https://github.com/zyddnys/manga-image-translator) for the original research, pipeline architecture, and training pipelines.
 * **Manga-OCR:** [kha-white/manga-ocr](https://github.com/kha-white/manga-ocr) for the state-of-the-art Japanese manga Vision Transformer OCR model.
 * **Latin OCR:** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv5 Latin recognition model (Apache-2.0), using the official ONNX export.
+* **PP-OCRv6:** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 small multilingual recognition model (Apache-2.0), using the official ONNX export.
 * **Local LLM:** [java-llama.cpp](https://github.com/bernardladenthin/java-llama.cpp) (`net.ladenthin:llama-android`, MIT) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) for on-device GGUF inference. Model weights are downloaded from Hugging Face under their respective licenses.
 * **Comic Text Detector:** [dmMaze/ComicTextDetector](https://github.com/dmMaze/ComicTextDetector) for the deep learning text detection model.
 * **Neural Inpainting:** [AOT-GAN](https://github.com/researchmm/AOT-GAN-for-Inpainting) for background reconstruction.

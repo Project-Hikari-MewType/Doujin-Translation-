@@ -184,6 +184,7 @@
     <string name="ocr_engine_ctc">48px CTC OCR (快速轻量)</string>
     <string name="ocr_engine_latin">Latin OCR（英语与拉丁字母）</string>
     <string name="ocr_engine_latin_comic">Latin Comic OCR（PP-OCRv5 Comic - 同人/漫画）</string>
+    <string name="ocr_engine_v6">PP-OCRv6 多语言 OCR（日语/中文/英语）</string>
     <string name="ocr_engine_manga_ocr">Manga-OCR (ViT + RoBERTa - 最高准确率)</string>
     <string name="settings_api_keys">API 密钥</string>
     <string name="settings_api_keys_subtitle">配置翻译服务商的 API 密钥。密钥将安全保存在本地存储中。</string>

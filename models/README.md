@@ -58,6 +58,19 @@ bash download_latin_ocr.sh
 - **Expected Size:** ~7.7 MB
 - **Coverage:** English and other Latin-script languages, including accented characters and extended punctuation. The Comic Latin OCR mode reuses this same model with comic-tuned preprocessing.
 
+### 5. PP-OCRv6 Multilingual OCR (Alternative)
+Downloads the official PP-OCRv6 small recognition model (~21 MB) and extracts its
+18,708-character dictionary (Japanese, Simplified/Traditional Chinese, English,
+Latin script, punctuation, and emoji). Both files are bundled in the app assets.
+
+```bash
+bash download_ppocrv6_ocr.sh
+```
+- **Downloads:** `ocr_v6_rec.onnx` and `ppocrv6_dict.txt` into `app/src/main/assets/models/`
+- **Expected Size:** ~21 MB model + ~75 KB dictionary
+- **Coverage:** Japanese, Chinese, English, and other languages in the PP-OCRv6 dictionary. Auto-selected for Chinese sources; also selectable manually in Settings.
+
+
 ### 5. Manga-OCR (ViT + RoBERTa)
 Exports the state-of-the-art Manga-OCR model into split Vision Transformer encoder and RoBERTa autoregressive decoder ONNX graphs.
 - **Components:**

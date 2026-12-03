@@ -30,6 +30,7 @@ class CtcOcrEngine @Inject constructor(
             return when (config.ocrType) {
                 OcrType.OCR_LATIN_COMIC_CTC -> "Latin OCR (PP-OCRv5 Comic)"
                 OcrType.OCR_LATIN_CTC -> "Latin OCR (PP-OCRv5)"
+                OcrType.OCR_V6_CTC -> "PP-OCRv6 Multilingual OCR"
                 OcrType.MANGA_OCR -> "Manga-OCR (ViT)"
                 else -> "CTC OCR (48px)"
             }
@@ -46,13 +47,21 @@ class CtcOcrEngine @Inject constructor(
 
         val isLatin = config.ocrType == OcrType.OCR_LATIN_CTC ||
             config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
+        val isV6 = config.ocrType == OcrType.OCR_V6_CTC
         val isComic = config.ocrType == OcrType.OCR_LATIN_COMIC_CTC
-        val modelType = if (isLatin) {
-            OnnxModelManager.ModelType.OCR_LATIN_CTC
-        } else {
-            OnnxModelManager.ModelType.OCR_CTC_48PX
+        val modelType = when {
+            isV6 -> OnnxModelManager.ModelType.OCR_V6_CTC
+            isLatin -> OnnxModelManager.ModelType.OCR_LATIN_CTC
+            else -> OnnxModelManager.ModelType.OCR_CTC_48PX
         }
-        val vocabulary = if (isLatin) decoder.latinDictionary() else null
+        val vocabulary = when {
+            isV6 -> decoder.v6Dictionary()
+            isLatin -> decoder.latinDictionary()
+            else -> null
+        }
+        // PP-OCRv5 Latin and PP-OCRv6 were exported with BGR input; the Japanese
+        // 48px CTC model expects RGB.
+        val useBgr = isLatin || isV6
 
         val session = modelManager.createSession(modelType, useNnapi = false)
         val env = modelManager.ortEnvironment
@@ -121,7 +130,7 @@ class CtcOcrEngine @Inject constructor(
                 val (tensorData, widths) = preProcessor.batchCrops(
                     crops,
                     targetHeight = inputH,
-                    bgr = isLatin,
+                    bgr = useBgr,
                     comicMode = isComic,
                     fixedWidth = modelWidth
                 )

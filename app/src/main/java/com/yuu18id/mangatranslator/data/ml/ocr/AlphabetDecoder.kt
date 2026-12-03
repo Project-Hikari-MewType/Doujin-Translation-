@@ -21,6 +21,11 @@ class AlphabetDecoder @Inject constructor(
             Log.i(TAG, "Loaded Latin OCR alphabet: ${it.size} tokens")
         }
     }
+    private val v6Vocabulary: List<String> by lazy {
+        loadAssetDictionary("models/ppocrv6_dict.txt").also {
+            Log.i(TAG, "Loaded PP-OCRv6 alphabet: ${it.size} tokens")
+        }
+    }
     private val blankIndex = 0
 
     init {
@@ -45,6 +50,8 @@ class AlphabetDecoder @Inject constructor(
     }
 
     fun latinDictionary(): List<String> = latinVocabulary
+
+    fun v6Dictionary(): List<String> = v6Vocabulary
 
     private fun loadAssetDictionary(assetPath: String): List<String> {
         return try {

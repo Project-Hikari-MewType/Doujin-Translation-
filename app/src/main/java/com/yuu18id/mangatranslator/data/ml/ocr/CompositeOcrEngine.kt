@@ -30,10 +30,10 @@ class CompositeOcrEngine @Inject constructor(
                 Log.i(TAG, "▶ Running Manga-OCR (Full FP32 Vision Transformer)...")
                 mangaOcrEngine.recognize(image, textRegions, config)
             }
-            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC -> {
+            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC, OcrType.OCR_V6_CTC -> {
                 Log.i(
                     TAG,
-                    "▶ Running Latin OCR (PP-OCRv5, comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})..."
+                    "▶ Running ${if (config.ocrType == OcrType.OCR_V6_CTC) "PP-OCRv6 Multilingual" else "Latin OCR (PP-OCRv5, comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})"}..."
                 )
                 ctcOcrEngine.recognize(image, textRegions, config)
             }
@@ -54,10 +54,10 @@ class CompositeOcrEngine @Inject constructor(
                 Log.i(TAG, "▶ Running Manga-OCR on Speech Bubbles (Full FP32 ViT)...")
                 mangaOcrEngine.recognizeBlocks(image, blocks, config)
             }
-            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC -> {
+            OcrType.OCR_LATIN_CTC, OcrType.OCR_LATIN_COMIC_CTC, OcrType.OCR_V6_CTC -> {
                 Log.i(
                     TAG,
-                    "▶ Running Latin OCR on Speech Bubbles (comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})..."
+                    "▶ Running ${if (config.ocrType == OcrType.OCR_V6_CTC) "PP-OCRv6 Multilingual" else "Latin OCR (PP-OCRv5, comic=${config.ocrType == OcrType.OCR_LATIN_COMIC_CTC})"} on Speech Bubbles..."
                 )
                 ctcOcrEngine.recognizeBlocks(image, blocks, config)
             }
