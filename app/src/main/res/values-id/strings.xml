@@ -41,6 +41,8 @@
     <string name="home_empty_title">Belum Ada Riwayat Terjemahan</string>
     <string name="home_empty_subtitle">Pilih gambar manga untuk memulai terjemahan otomatis menggunakan AI.</string>
     <string name="home_select_image">Pilih Gambar Manga</string>
+    <string name="batch_pick_from_files">Pilih halaman dari file manager</string>
+    <string name="home_single_from_files">Pilih dari File</string>
 
     <!-- Layar Terjemahan -->
     <string name="translate_title">Terjemahkan Manga</string>

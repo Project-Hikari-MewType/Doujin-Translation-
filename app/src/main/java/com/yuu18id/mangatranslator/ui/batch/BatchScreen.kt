@@ -64,6 +64,24 @@ fun BatchScreen(
         }
     }
 
+    // DocumentsUI (browser bawaan Android) untuk memilih satu atau banyak
+    // halaman dari file manager, termasuk folder Download/kartu SD.
+    val documentPickerSingle = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.addImages(listOf(uri))
+        }
+    }
+
+    val documentPickerMulti = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            viewModel.addImages(uris)
+        }
+    }
+
     var showClearDialog by remember { mutableStateOf(false) }
     var showRenameAlbumDialog by remember { mutableStateOf(false) }
     var albumNameInput by remember { mutableStateOf("") }
@@ -144,6 +162,12 @@ fun BatchScreen(
                     },
                     actions = {
                         if (!uiState.isProcessing) {
+                            IconButton(onClick = { documentPickerMulti.launch(arrayOf("image/*")) }) {
+                                Icon(
+                                    Icons.Default.NoteAdd,
+                                    contentDescription = stringResource(R.string.batch_pick_from_files)
+                                )
+                            }
                             IconButton(onClick = { folderPicker.launch(null) }) {
                                 Icon(
                                     Icons.Default.FolderOpen,
@@ -239,6 +263,14 @@ fun BatchScreen(
                             Icon(Icons.Default.FolderOpen, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.batch_import_folder))
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        TextButton(
+                            onClick = { documentPickerMulti.launch(arrayOf("image/*")) }
+                        ) {
+                            Icon(Icons.Default.NoteAdd, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.batch_pick_from_files))
                         }
                     }
                 }

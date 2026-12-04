@@ -41,6 +41,8 @@
     <string name="home_empty_title">No Translations Yet</string>
     <string name="home_empty_subtitle">Select a manga image to start automated AI translation.</string>
     <string name="home_select_image">Select Manga Image</string>
+    <string name="batch_pick_from_files">Pick pages from file manager</string>
+    <string name="home_single_from_files">Select from Files</string>
 
     <!-- Translate Screen -->
     <string name="translate_title">Translate Manga</string>
