@@ -57,10 +57,23 @@ Output each segment with its prefix format (<|number|>) and provide only the tra
         targetLang: String,
         textBlocks: List<TextBlock>
     ): String {
+        return buildUserPromptLines(sourceLang, targetLang, textBlocks.map { it.text })
+    }
+
+    /**
+     * Local models are particularly sensitive to OCR text containing newlines,
+     * so normalize every bubble to one explicit numbered prompt line.
+     */
+    fun buildUserPromptLines(
+        sourceLang: String,
+        targetLang: String,
+        texts: List<String>
+    ): String {
         return buildString {
             append("Translate the following manga dialogue from $sourceLang into $targetLang. Keep the exact prefix <|number|> for each line:\n")
-            textBlocks.forEachIndexed { index, block ->
-                append("<|${index + 1}|>${block.text.trim()}\n")
+            texts.forEachIndexed { index, text ->
+                val normalizedText = text.replace(Regex("\\s+"), " ").trim()
+                append("<|${index + 1}|>$normalizedText\n")
             }
         }.trimEnd()
     }

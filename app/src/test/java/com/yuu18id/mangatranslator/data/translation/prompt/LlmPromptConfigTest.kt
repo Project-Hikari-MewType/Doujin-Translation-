@@ -55,4 +55,26 @@ class LlmPromptConfigTest {
         )
         assertEquals("My custom prompt", configEnabledWithPrompt.activeCustomPrompt)
     }
+
+    @Test
+    fun buildUserPromptLines_normalizesNewlinesAndWhitespace() {
+        val texts = listOf(
+            "Hello\nworld",
+            "   This   has  \t  multiple\n\nlines  ",
+            "Normal line"
+        )
+        val prompt = LlmPromptConfig.buildUserPromptLines("Japanese", "Indonesian", texts)
+
+        assertTrue(prompt.contains("Translate the following manga dialogue from Japanese into Indonesian"))
+        // Each line should appear exactly once with its prefix, no embedded newlines.
+        assertTrue(prompt.contains("<|1|>Hello world"))
+        assertTrue(prompt.contains("<|2|>This has multiple lines"))
+        assertTrue(prompt.contains("<|3|>Normal line"))
+        // No raw newline inside numbered lines
+        val lines = prompt.lines().filter { it.startsWith("<|") }
+        assertEquals(3, lines.size)
+        lines.forEach { line ->
+            assertFalse(line.contains("\n"))
+        }
+    }
 }

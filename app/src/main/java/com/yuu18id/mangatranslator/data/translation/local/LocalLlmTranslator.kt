@@ -38,7 +38,6 @@ class LocalLlmTranslator @Inject constructor(
     companion object {
         private const val TAG = "MangaTranslator"
         private const val CHUNK_SIZE = 8
-        private const val MAX_OUTPUT_TOKENS = 768
     }
 
     private val mutex = Mutex()
@@ -166,7 +165,8 @@ class LocalLlmTranslator @Inject constructor(
         val userPrompt = LlmPromptConfig.buildUserPrompt(source, target, blocks)
 
         Log.i(TAG, "Local AI translating ${blocks.size} OCR blocks (${blocks.sumOf { it.text.length }} chars)")
-        val raw = runInference(model, systemPrompt, userPrompt, MAX_OUTPUT_TOKENS)
+        val maxTokens = (128 + blocks.sumOf { it.text.length } / 2).coerceIn(384, 1536)
+        val raw = runInference(model, systemPrompt, userPrompt, maxTokens)
         val parsed = LlmResponseParser.applyToBlocks(raw, blocks)
 
         if (parsed.none { it.translatedText.isBlank() }) {
@@ -247,12 +247,9 @@ class LocalLlmTranslator @Inject constructor(
 
     private fun sanitizeInferenceOutput(raw: String): String {
         return raw
-            .replace(
-                Regex("(?s)<(?:think|thought)>.*?</(?:think|thought)>"),
-                ""
-            )
             .replace(Regex("(?s)Thinking Process:.*?(?=\\n\\s*\\d+[:.)]|$)"), "")
             .replace(Regex("<\\|(?:im_end|endoftext|eot_id|im_start)\\|>"), "")
+            .replace(Regex("(?s)<(?:think|thought)>.*$"), "")
             .trim()
     }
 }

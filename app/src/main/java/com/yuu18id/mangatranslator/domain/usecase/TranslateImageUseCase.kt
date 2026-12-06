@@ -5,6 +5,7 @@ import android.util.Log
 import com.yuu18id.mangatranslator.data.mask.MaskRefinement
 import com.yuu18id.mangatranslator.data.ml.Inpainter
 import com.yuu18id.mangatranslator.data.ml.OcrEngine
+import com.yuu18id.mangatranslator.data.ml.OnnxModelManager
 import com.yuu18id.mangatranslator.data.ml.TextDetector
 import com.yuu18id.mangatranslator.data.ml.TextRenderer
 import com.yuu18id.mangatranslator.data.textline.BracketBalancer
@@ -16,6 +17,7 @@ import com.yuu18id.mangatranslator.data.textline.TextlineMerger
 import com.yuu18id.mangatranslator.data.translation.TranslatorFactory
 import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.model.OcrType
+import com.yuu18id.mangatranslator.domain.model.TranslatorType
 import com.yuu18id.mangatranslator.domain.model.PipelineStage
 import com.yuu18id.mangatranslator.domain.model.PipelineState
 import com.yuu18id.mangatranslator.domain.model.Quadrilateral
@@ -45,7 +47,8 @@ class TranslateImageUseCase @Inject constructor(
     private val translatorFactory: TranslatorFactory,
     private val maskRefinement: MaskRefinement,
     private val inpainter: Inpainter,
-    private val textRenderer: TextRenderer
+    private val textRenderer: TextRenderer,
+    private val onnxModelManager: OnnxModelManager
 ) {
     companion object {
         private const val TAG = "MangaTranslator"
@@ -191,6 +194,12 @@ class TranslateImageUseCase @Inject constructor(
                 val ocrStart = System.currentTimeMillis()
                 mergedBlocks = ocrEngine.recognizeBlocks(image, initialBlocks, effectiveOcrConfig)
                 Log.i(TAG, "✓ [2/7 OCR] Manga-OCR recognized ${mergedBlocks.size} speech bubbles in ${System.currentTimeMillis() - ocrStart}ms")
+                // Manga-OCR holds ~460 MB of native ONNX sessions. Release them before
+                // Local AI inference so the GGUF model has enough RAM on 4-8 GB devices.
+                if (config.translator.translatorType == TranslatorType.LOCAL_LLM) {
+                    onnxModelManager.releaseHeavySessions()
+                    Log.i(TAG, "Released heavy Manga-OCR sessions before Local AI translation to free RAM")
+                }
             } else {
                 // Standard Fast CTC OCR Pipeline (Japanese or Latin recognizer):
                 val ocrLabel = when (effectiveOcrType) {

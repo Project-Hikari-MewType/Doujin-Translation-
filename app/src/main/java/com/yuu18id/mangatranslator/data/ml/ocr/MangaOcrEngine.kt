@@ -310,6 +310,7 @@ class MangaOcrEngine @Inject constructor(
             val hiddenArray3D = Array(1) { Array(197) { FloatArray(768) } }
 
             for (block in blocks) {
+                currentCoroutineContext().ensureActive()
                 // Adaptive OCR Routing:
                 // - Normal speech bubbles (<= 2 lines or 3 short lines): process as single bubble crop (fast + accurate with generous padding).
                 // - Dense multi-column narrative boxes (>= 4 lines or 3 long/dense lines): process line-by-line to prevent ViT patch resolution collapse and hallucination.
