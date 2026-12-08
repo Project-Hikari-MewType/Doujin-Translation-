@@ -2,9 +2,14 @@ package com.yuu18id.mangatranslator.data.storage
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
 
 /**
  * Resolves a picker URI into something the app can still read later.
@@ -29,7 +34,9 @@ object UriAccess {
 
     /** Maximum decoded long side used for single-page translation. */
     const val MAX_IMAGE_DIM = 2048
-    private const val IMPORT_SIDE_SAMPLE_DIM = MAX_IMAGE_DIM
+
+    /** Refuse absurd imports instead of filling the heap with a broken file. */
+    private const val MAX_IMPORT_BYTES = 96L * 1024 * 1024
 
     /**
      * Tries to keep the original URI usable first (persistable grant or plain
@@ -53,32 +60,33 @@ object UriAccess {
     /**
      * Resolves a single-page pick as a compressed JPEG file.
      *
-     * A WebP page can decode to 256 MB+ at its full size while the pipeline
-     * only uses 2048px, so the copy is downscaled to that long side instead of
-     * being stored (or decoded) at full resolution.
+     * The returned URI must stay readable for the whole translation session, so
+     * the page is always imported into app-private cache:
+     * - the picker grant can die with the activity, and the navigation route is
+     *   restored from the saved back stack after the user returns to the app,
+     * - a full-size WebP can decode to 256 MB+ while the pipeline only uses
+     *   2048px, so the copy is downscaled to that long side.
      */
     fun resolveAsImageFile(context: Context, uri: Uri): Uri {
         if (uri.scheme == "file") return uri
         if (uri.scheme != "content") return uri
 
-        // Grant the picker permission while the picker result is still alive.
-        // The single-page screen receives this URI through a navigation route;
-        // that route is restored from the saved back stack, and the transient
-        // grant is gone by then. Persisting the grant is not enough on every
-        // provider, so always import a local copy.
+        // Take the grant while the picker result is still alive.
         tryPersistGrant(context, uri)
+
         copyToCache(context, uri, downscale = true)?.let { return Uri.fromFile(it) }
         // The downscaled re-encode can fail for exotic formats; keep the raw
         // bytes rather than handing back a URI that may lose its grant.
         copyToCache(context, uri)?.let { return Uri.fromFile(it) }
-        return resolve(context, uri)
+        Log.w(TAG, "Falling back to the original picker URI for $uri")
+        return uri
     }
 
     /**
      * For pages that are consumed in the current session (batch import), keep
      * the original URI when it is readable right now. This avoids copying an
      * entire chapter folder into the cache; durable single-page picks should
-     * use [resolve] instead.
+     * use [resolveAsImageFile] instead.
      */
     fun ensureReadable(context: Context, uri: Uri): Uri {
         if (uri.scheme == "file") return uri
@@ -92,6 +100,15 @@ object UriAccess {
         if (readable) return uri
 
         return copyToCache(context, uri)?.let { Uri.fromFile(it) } ?: uri
+    }
+
+    /** True when the URI can be opened for reading right now. */
+    fun isReadable(context: Context, uri: Uri): Boolean {
+        if (uri.scheme == "file") return File(uri.path ?: return false).canRead()
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.read() }
+            true
+        }.getOrDefault(false)
     }
 
     private fun tryPersistGrant(context: Context, uri: Uri): Boolean {
@@ -120,9 +137,8 @@ object UriAccess {
             if (downscale) {
                 copyDownscaled(context, uri, tmp)
             } else {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    tmp.outputStream().use { output -> input.copyTo(output) }
-                } ?: return null
+                val bytes = readBytes(context, uri) ?: return null
+                tmp.outputStream().use { output -> output.write(bytes) }
             }
 
             if (tmp.length() <= 0L) {
@@ -138,57 +154,106 @@ object UriAccess {
             target
         } catch (t: Throwable) {
             tmp.delete()
-            Log.w(TAG, "Could not import picked page $uri: ${t.message}")
+            Log.w(TAG, "Could not import picked page $uri: ${t.message}", t)
             null
         }
     }
 
+    /**
+     * Reads the picked image once, then decodes from memory.
+     *
+     * Decoding straight from the provider stream is fragile: some providers
+     * hand out non-seekable pipes, `BitmapFactory` then fails on WebP headers,
+     * and a partly consumed stream cannot be re-read. Reading the bytes first
+     * avoids all of that and keeps the provider call short.
+     */
     private fun copyDownscaled(context: Context, uri: Uri, target: File) {
-        val options = android.graphics.BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
+        val bytes = readBytes(context, uri)
+            ?: throw IllegalStateException("Provider returned no input stream")
+
+        val bitmap = decodeDownscaled(bytes, MAX_IMAGE_DIM)
+        try {
+            target.outputStream().use { output ->
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
+                    throw IllegalStateException("Could not encode imported page")
+                }
+            }
+        } finally {
+            bitmap.recycle()
         }
-        context.contentResolver.openInputStream(uri)?.use {
-            android.graphics.BitmapFactory.decodeStream(it, null, options)
-        } ?: throw IllegalStateException("Provider returned no input stream")
-        if (options.outWidth <= 0 || options.outHeight <= 0) {
+    }
+
+    private fun decodeDownscaled(bytes: ByteArray, maxDim: Int): Bitmap {
+        return try {
+            val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
+                if (info.size.width > maxDim || info.size.height > maxDim) {
+                    val scale = maxDim.toFloat() / maxOf(info.size.width, info.size.height)
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1)
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.d(TAG, "ImageDecoder import failed, retrying BitmapFactory: ${t.message}")
+            decodeDownscaledWithBitmapFactory(bytes, maxDim)
+        }
+    }
+
+    private fun decodeDownscaledWithBitmapFactory(bytes: ByteArray, maxDim: Int): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw IllegalStateException("Unsupported image header")
         }
 
         var sample = 1
-        val longest = maxOf(options.outWidth, options.outHeight)
-        while (longest / (sample * 2) >= IMPORT_SIDE_SAMPLE_DIM) {
-            sample *= 2
-        }
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        while (longest / (sample * 2) >= maxDim) sample *= 2
 
-        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
-            android.graphics.BitmapFactory.decodeStream(
-                input,
-                null,
-                android.graphics.BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
-                }
-            )
-        } ?: throw IllegalStateException("Could not decode image")
-
-        val scale = MAX_IMAGE_DIM.toFloat() / maxOf(bitmap.width, bitmap.height)
-        val scaled = if (scale < 1f) {
-            android.graphics.Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * scale).toInt().coerceAtLeast(1),
-                (bitmap.height * scale).toInt().coerceAtLeast(1),
-                true
-            ).also { if (it !== bitmap) bitmap.recycle() }
-        } else {
-            bitmap
-        }
-
-        target.outputStream().use { output ->
-            if (!scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, output)) {
-                throw IllegalStateException("Could not encode imported page")
+        val decoded = BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size,
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
             }
+        ) ?: throw IllegalStateException("Could not decode image")
+
+        if (decoded.width <= maxDim && decoded.height <= maxDim) return decoded
+
+        val scale = maxDim.toFloat() / maxOf(decoded.width, decoded.height)
+        val scaled = Bitmap.createScaledBitmap(
+            decoded,
+            (decoded.width * scale).toInt().coerceAtLeast(1),
+            (decoded.height * scale).toInt().coerceAtLeast(1),
+            true
+        )
+        if (scaled !== decoded) decoded.recycle()
+        return scaled
+    }
+
+    private fun readBytes(context: Context, uri: Uri): ByteArray? {
+        val input = context.contentResolver.openInputStream(uri) ?: return null
+        input.use {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val read = it.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > MAX_IMPORT_BYTES) {
+                    throw IllegalStateException(
+                        "Image is larger than ${MAX_IMPORT_BYTES / (1024 * 1024)} MB"
+                    )
+                }
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray()
         }
-        scaled.recycle()
     }
 
     // The cache key must include a prefix, otherwise a JPEG copy named

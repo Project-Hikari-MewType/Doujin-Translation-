@@ -68,6 +68,17 @@ object LocalModelCatalog {
             description = "Uncensored instruction model. Handles mature, edgy, or violent manga dialogue without unnecessary refusals."
         ),
         LocalModelInfo(
+            id = "translategemma_4b_it",
+            displayName = "TranslateGemma 4B (55-Language Translator)",
+            repoId = "mradermacher/translategemma-4b-it-GGUF",
+            fileName = "translategemma-4b-it.Q4_K_M.gguf",
+            sizeBytes = 2_489_909_760L,
+            minRamGb = 8,
+            uncensored = false,
+            recommended = false,
+            description = "Google TranslateGemma 4B, fine-tuned for 55-language translation. Very literal and accurate for manga dialogue, but not uncensored, so explicit lines may be softened. Runs through the raw-completion fallback on llama.cpp."
+        ),
+        LocalModelInfo(
             id = "qwen3_4b_abliterated",
             displayName = "Qwen3 4B Abliterated (Uncensored, Fast)",
             repoId = "bartowski/mlabonne_Qwen3-4B-abliterated-GGUF",

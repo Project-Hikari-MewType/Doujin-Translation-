@@ -60,7 +60,14 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
             val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-            sharedImageUriState.value = uri
+                ?: return
+            // A share grant is transient too, so import the page before the
+            // navigation argument is created.
+            Thread {
+                val imported = com.yuu18id.mangatranslator.data.storage.UriAccess
+                    .resolveAsImageFile(applicationContext, uri)
+                runOnUiThread { sharedImageUriState.value = imported }
+            }.start()
         }
     }
 
