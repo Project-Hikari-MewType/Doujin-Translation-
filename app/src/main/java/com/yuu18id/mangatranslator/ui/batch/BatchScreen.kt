@@ -31,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.yuu18id.mangatranslator.R
+import com.yuu18id.mangatranslator.data.storage.UriAccess
 import com.yuu18id.mangatranslator.domain.model.BatchPageItem
 import com.yuu18id.mangatranslator.domain.model.BatchPageStatus
 import com.yuu18id.mangatranslator.domain.model.PipelineStage
@@ -52,7 +53,9 @@ fun BatchScreen(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
-            viewModel.addImages(uris)
+            // The photo result arrives after the picker activity is destroyed; make
+            // sure each page is still readable before leaving this callback.
+            viewModel.addImages(uris.map { UriAccess.ensureReadable(context, it) })
         }
     }
 
@@ -70,7 +73,7 @@ fun BatchScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.addImages(listOf(uri))
+            viewModel.addImages(listOf(UriAccess.ensureReadable(context, uri)))
         }
     }
 
@@ -78,7 +81,7 @@ fun BatchScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
-            viewModel.addImages(uris)
+            viewModel.addImages(uris.map { UriAccess.ensureReadable(context, it) })
         }
     }
 

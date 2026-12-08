@@ -1,0 +1,144 @@
+package com.yuu18id.mangatranslator.data.storage
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import java.io.File
+import java.util.Locale
+
+/**
+ * Resolves a picker URI into something the app can still read later.
+ *
+ * Picker results (DocumentsUI, photo picker, share intents) only grant a
+ * temporary read permission that dies with the activity that started the
+ * dialog. Persisted grants are not always available either:
+ * - ACTION_GET_CONTENT and the photo picker never offer persistable access,
+ * - `file://` URIs cannot be opened through the ContentResolver at all,
+ * - some providers (e.g. cloud/Downloads bridges) do not keep the grant.
+ *
+ * After a process death or when the Translate screen is recreated from its
+ * navigation argument, those URIs then fail with
+ * `Permission Denial: reading ... requires that you obtain access using
+ * ACTION_OPEN_DOCUMENT`. To make picked pages durable, copy them into the
+ * app's private cache and hand the file URI to the rest of the pipeline.
+ */
+object UriAccess {
+
+    private const val TAG = "MangaTranslator"
+    private const val IMPORT_DIR = "imported"
+
+    /**
+     * Tries to keep the original URI usable first (persistable grant or plain
+     * file). When that is not possible the content is copied to the cache and
+     * the local file URI is returned.
+     */
+    fun resolve(context: Context, uri: Uri): Uri {
+        if (uri.scheme == "file") return uri
+
+        if (uri.scheme == "content") {
+            if (tryPersistGrant(context, uri)) return uri
+            copyToCache(context, uri)?.let { return Uri.fromFile(it) }
+            // Copy failed (e.g. provider still holds one-shot access): return the
+            // original URI and let the decode step report the real error.
+            return uri
+        }
+
+        return uri
+    }
+
+    /**
+     * For pages that are consumed in the current session (batch import), keep
+     * the original URI when it is readable right now. This avoids copying an
+     * entire chapter folder into the cache; durable single-page picks should
+     * use [resolve] instead.
+     */
+    fun ensureReadable(context: Context, uri: Uri): Uri {
+        if (uri.scheme == "file") return uri
+        if (uri.scheme != "content") return uri
+
+        tryPersistGrant(context, uri)
+        val readable = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.read() }
+            true
+        }.getOrDefault(false)
+        if (readable) return uri
+
+        return copyToCache(context, uri)?.let { Uri.fromFile(it) } ?: uri
+    }
+
+    private fun tryPersistGrant(context: Context, uri: Uri): Boolean {
+        return runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            true
+        }.getOrElse {
+            Log.d(TAG, "No persistable permission for $uri: ${it.message}")
+            false
+        }
+    }
+
+    private fun copyToCache(context: Context, uri: Uri): File? {
+        val dir = File(context.cacheDir, IMPORT_DIR).apply { if (!exists()) mkdirs() }
+        val target = File(dir, buildCacheName(context, uri))
+
+        // Reuse an earlier copy so re-navigating to the same page does not
+        // duplicate multi-megabyte images on every visit.
+        if (target.exists() && target.length() > 0) return target
+
+        val tmp = File(dir, "${target.name}.tmp")
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+
+            if (tmp.length() <= 0L) {
+                tmp.delete()
+                return null
+            }
+            if (target.exists()) target.delete()
+            if (!tmp.renameTo(target)) {
+                tmp.delete()
+                return null
+            }
+            Log.i(TAG, "Imported picked page $uri -> ${target.absolutePath}")
+            target
+        } catch (t: Throwable) {
+            tmp.delete()
+            Log.w(TAG, "Could not import picked page $uri: ${t.message}")
+            null
+        }
+    }
+
+    private fun buildCacheName(context: Context, uri: Uri): String {
+        val plainName = when {
+            uri.scheme == "file" -> uri.lastPathSegment
+            else -> queryDisplayName(context, uri)
+        }?.let { File(it).name }?.takeIf { it.isNotBlank() }
+
+        // Sanitize so zip/dot tricks cannot escape the cache directory.
+        val safeName = (plainName ?: "page.png")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .takeIf { it.isNotBlank() && it != "." && it != ".." && it.contains('.') }
+            ?: "page.png"
+
+        val hash = uri.toString().hashCode().toUInt().toString(16)
+        val dot = safeName.lastIndexOf('.')
+        return if (dot > 0) {
+            "${safeName.substring(0, dot)}_$hash${safeName.substring(dot).lowercase(Locale.US)}"
+        } else {
+            "${safeName}_$hash"
+        }
+    }
+
+    private fun queryDisplayName(context: Context, uri: Uri): String? {
+        return runCatching {
+            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (nameIndex != -1 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+            }
+        }.getOrNull()
+    }
+}

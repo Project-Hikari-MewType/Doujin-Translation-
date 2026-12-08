@@ -149,6 +149,12 @@ class TranslateViewModel @Inject constructor(
                 if (t is OutOfMemoryError) {
                     System.gc()
                     _uiState.update { it.copy(error = "Memori tidak mencukupi untuk memuat gambar (Out of Memory). Gunakan gambar dengan resolusi lebih kecil.") }
+                } else if (t is SecurityException || t.message?.contains("Permission Denial", ignoreCase = true) == true) {
+                    _uiState.update {
+                        it.copy(
+                            error = "Akses gambar ditolak oleh sistem. Pilih ulang gambar melalui 'Pilih dari File' atau Galeri, lalu coba lagi."
+                        )
+                    }
                 } else {
                     _uiState.update { it.copy(error = "Failed to load image: ${t.message ?: "Unknown error"}") }
                 }

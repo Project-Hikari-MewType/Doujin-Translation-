@@ -30,12 +30,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.yuu18id.mangatranslator.R
+import com.yuu18id.mangatranslator.data.storage.UriAccess
 import com.yuu18id.mangatranslator.domain.model.TranslationHistoryItem
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
 private val RecentDateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,17 +51,22 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
-        uri?.let { onNavigateToTranslate(it.toString()) }
+        if (uri != null) {
+            onNavigateToTranslate(UriAccess.resolve(context, uri).toString())
+        }
     }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        uri?.let { onNavigateToTranslate(it.toString()) }
+        if (uri != null) {
+            onNavigateToTranslate(UriAccess.resolve(context, uri).toString())
+        }
     }
 
     Scaffold(

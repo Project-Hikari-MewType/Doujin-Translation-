@@ -95,6 +95,10 @@ class BatchTranslationManager @Inject constructor(
             val sortedUris = discovered
                 .sortedWith(NaturalOrderComparator { it.second })
                 .map { it.first }
+                // Ask the manager to verify readability instead of copying every
+                // page: tree grants usually cover children, and copying a whole
+                // chapter would double the storage used.
+                .map { com.yuu18id.mangatranslator.data.storage.UriAccess.ensureReadable(context, it) }
 
             if (sortedUris.isNotEmpty()) {
                 addImagesInternal(sortedUris)
@@ -693,6 +697,11 @@ class BatchTranslationManager @Inject constructor(
             }
             if (name == null) {
                 name = uri.lastPathSegment
+            }
+            // Cache copies keep a stable hash suffix for dedupe; strip it so the
+            // album/sorted page names still match the original Download folder.
+            if (uri.scheme == "file" && name != null) {
+                name = name.replace(Regex("_[0-9a-f]{8}(?=\\.[A-Za-z0-9]+$)"), "")
             }
         } catch (_: Exception) {}
         return name
