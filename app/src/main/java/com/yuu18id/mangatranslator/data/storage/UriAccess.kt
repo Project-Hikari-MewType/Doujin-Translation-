@@ -61,7 +61,16 @@ object UriAccess {
         if (uri.scheme == "file") return uri
         if (uri.scheme != "content") return uri
 
+        // Grant the picker permission while the picker result is still alive.
+        // The single-page screen receives this URI through a navigation route;
+        // that route is restored from the saved back stack, and the transient
+        // grant is gone by then. Persisting the grant is not enough on every
+        // provider, so always import a local copy.
+        tryPersistGrant(context, uri)
         copyToCache(context, uri, downscale = true)?.let { return Uri.fromFile(it) }
+        // The downscaled re-encode can fail for exotic formats; keep the raw
+        // bytes rather than handing back a URI that may lose its grant.
+        copyToCache(context, uri)?.let { return Uri.fromFile(it) }
         return resolve(context, uri)
     }
 

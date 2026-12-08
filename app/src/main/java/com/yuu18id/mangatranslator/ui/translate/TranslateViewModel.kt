@@ -650,8 +650,51 @@ class TranslateViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Decodes the picked image, importing it into app-private cache first when
+     * the URI is a `content://` pick whose grant may already be gone.
+     *
+     * The single-page URI travels through the navigation route, which is
+     * restored from the saved back stack after the user returns to the app.
+     * At that point the transient picker grant has expired, so decoding the
+     * original URI would fail with "Permission Denial". Importing here means
+     * the screen keeps working without re-picking the image.
+     */
     private fun decodeBitmapFromUri(uri: Uri): Bitmap {
-        return com.yuu18id.mangatranslator.data.storage.BitmapDecoder.decodeFromUri(context, uri)
+        val readable = uri.scheme != "content" || runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.read() }
+            true
+        }.getOrDefault(false)
+
+        return if (uri.scheme != "content") {
+            com.yuu18id.mangatranslator.data.storage.BitmapDecoder.decodeFromUri(context, uri)
+        } else if (readable) {
+            runCatching {
+                com.yuu18id.mangatranslator.data.storage.BitmapDecoder.decodeFromUri(context, uri)
+            }.getOrElse {
+                if (it is SecurityException) {
+                    decodeImportedCopy(uri)
+                } else {
+                    throw it
+                }
+            }
+        } else {
+            decodeImportedCopy(uri)
+        }
+    }
+
+    private fun decodeImportedCopy(uri: Uri): Bitmap {
+        // Keep the last-resort grant attempt so the copy itself can succeed.
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        val imported = com.yuu18id.mangatranslator.data.storage.UriAccess
+            .resolveAsImageFile(context, uri)
+        if (imported == uri) throw SecurityException("The picked image is no longer readable: $uri")
+        return com.yuu18id.mangatranslator.data.storage.BitmapDecoder.decodeFromUri(context, imported)
     }
 
     private fun saveBitmapToFile(bitmap: Bitmap, prefix: String = "translated_"): File {
