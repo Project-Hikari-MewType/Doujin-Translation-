@@ -35,6 +35,9 @@ import com.yuu18id.mangatranslator.domain.model.TranslationHistoryItem
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val RecentDateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
 
@@ -52,21 +55,29 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    fun openPicked(uri: Uri) {
+        coroutineScope.launch {
+            val resolved = withContext(Dispatchers.IO) {
+                UriAccess.resolveAsImageFile(context, uri)
+            }
+            onNavigateToTranslate(resolved.toString())
+        }
+    }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
-        if (uri != null) {
-            onNavigateToTranslate(UriAccess.resolve(context, uri).toString())
-        }
+        if (uri != null) openPicked(uri)
     }
 
+    // Single-page viewModel will hold this bitmap for the whole session, so
+    // import a downscaled copy instead of relying on a transient URI grant.
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) {
-            onNavigateToTranslate(UriAccess.resolve(context, uri).toString())
-        }
+        if (uri != null) openPicked(uri)
     }
 
     Scaffold(

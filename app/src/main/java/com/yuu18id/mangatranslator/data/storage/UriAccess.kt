@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import java.io.File
-import java.util.Locale
 
 /**
  * Resolves a picker URI into something the app can still read later.
@@ -28,6 +27,10 @@ object UriAccess {
     private const val TAG = "MangaTranslator"
     private const val IMPORT_DIR = "imported"
 
+    /** Maximum decoded long side used for single-page translation. */
+    const val MAX_IMAGE_DIM = 2048
+    private const val IMPORT_SIDE_SAMPLE_DIM = MAX_IMAGE_DIM
+
     /**
      * Tries to keep the original URI usable first (persistable grant or plain
      * file). When that is not possible the content is copied to the cache and
@@ -45,6 +48,21 @@ object UriAccess {
         }
 
         return uri
+    }
+
+    /**
+     * Resolves a single-page pick as a compressed JPEG file.
+     *
+     * A WebP page can decode to 256 MB+ at its full size while the pipeline
+     * only uses 2048px, so the copy is downscaled to that long side instead of
+     * being stored (or decoded) at full resolution.
+     */
+    fun resolveAsImageFile(context: Context, uri: Uri): Uri {
+        if (uri.scheme == "file") return uri
+        if (uri.scheme != "content") return uri
+
+        copyToCache(context, uri, downscale = true)?.let { return Uri.fromFile(it) }
+        return resolve(context, uri)
     }
 
     /**
@@ -80,7 +98,7 @@ object UriAccess {
         }
     }
 
-    private fun copyToCache(context: Context, uri: Uri): File? {
+    private fun copyToCache(context: Context, uri: Uri, downscale: Boolean = false): File? {
         val dir = File(context.cacheDir, IMPORT_DIR).apply { if (!exists()) mkdirs() }
         val target = File(dir, buildCacheName(context, uri))
 
@@ -90,9 +108,13 @@ object UriAccess {
 
         val tmp = File(dir, "${target.name}.tmp")
         return try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                tmp.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
+            if (downscale) {
+                copyDownscaled(context, uri, tmp)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                } ?: return null
+            }
 
             if (tmp.length() <= 0L) {
                 tmp.delete()
@@ -112,6 +134,56 @@ object UriAccess {
         }
     }
 
+    private fun copyDownscaled(context: Context, uri: Uri, target: File) {
+        val options = android.graphics.BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        context.contentResolver.openInputStream(uri)?.use {
+            android.graphics.BitmapFactory.decodeStream(it, null, options)
+        } ?: throw IllegalStateException("Provider returned no input stream")
+        if (options.outWidth <= 0 || options.outHeight <= 0) {
+            throw IllegalStateException("Unsupported image header")
+        }
+
+        var sample = 1
+        val longest = maxOf(options.outWidth, options.outHeight)
+        while (longest / (sample * 2) >= IMPORT_SIDE_SAMPLE_DIM) {
+            sample *= 2
+        }
+
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+            android.graphics.BitmapFactory.decodeStream(
+                input,
+                null,
+                android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                }
+            )
+        } ?: throw IllegalStateException("Could not decode image")
+
+        val scale = MAX_IMAGE_DIM.toFloat() / maxOf(bitmap.width, bitmap.height)
+        val scaled = if (scale < 1f) {
+            android.graphics.Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true
+            ).also { if (it !== bitmap) bitmap.recycle() }
+        } else {
+            bitmap
+        }
+
+        target.outputStream().use { output ->
+            if (!scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, output)) {
+                throw IllegalStateException("Could not encode imported page")
+            }
+        }
+        scaled.recycle()
+    }
+
+    // The cache key must include a prefix, otherwise a JPEG copy named
+    // "33.webp" would be treated as a WebP by the decoder.
     private fun buildCacheName(context: Context, uri: Uri): String {
         val plainName = when {
             uri.scheme == "file" -> uri.lastPathSegment
@@ -124,13 +196,11 @@ object UriAccess {
             .takeIf { it.isNotBlank() && it != "." && it != ".." && it.contains('.') }
             ?: "page.png"
 
+        // Cache imports are always encoded as JPEG regardless of the source
+        // extension, so always advertise .jpg and keep only the base name.
+        val baseName = safeName.substringBeforeLast('.').trim('_').ifBlank { "page" }
         val hash = uri.toString().hashCode().toUInt().toString(16)
-        val dot = safeName.lastIndexOf('.')
-        return if (dot > 0) {
-            "${safeName.substring(0, dot)}_$hash${safeName.substring(dot).lowercase(Locale.US)}"
-        } else {
-            "${safeName}_$hash"
-        }
+        return "import_${baseName}_$hash.jpg"
     }
 
     private fun queryDisplayName(context: Context, uri: Uri): String? {
