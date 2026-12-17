@@ -2,11 +2,13 @@ package com.yuu18id.mangatranslator.ui.subtitle
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuu18id.mangatranslator.data.storage.TextFileStore
 import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.repository.SettingsRepository
+import com.yuu18id.mangatranslator.domain.subtitle.describeForUser
 import com.yuu18id.mangatranslator.domain.usecase.TranslateSubtitleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +50,10 @@ class SubtitleViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SubtitleUiState())
     val uiState: StateFlow<SubtitleUiState> = _uiState.asStateFlow()
 
+    private companion object {
+        const val TAG = "MangaTranslator"
+    }
+
     init {
         viewModelScope.launch {
             val config = settingsRepository.getTranslationConfig().first()
@@ -80,8 +86,9 @@ class SubtitleViewModel @Inject constructor(
                     )
                 }
             } catch (t: Throwable) {
+                Log.e(TAG, "Gagal membuka subtitle", t)
                 _uiState.update {
-                    it.copy(error = "Gagal membuka subtitle: ${t.message ?: t.javaClass.simpleName}")
+                    it.copy(error = "Gagal membuka subtitle: ${t.describeForUser()}")
                 }
             }
         }
@@ -127,10 +134,11 @@ class SubtitleViewModel @Inject constructor(
                     )
                 }
             } catch (t: Throwable) {
+                Log.e(TAG, "Gagal menerjemahkan subtitle", t)
                 _uiState.update {
                     it.copy(
                         isTranslating = false,
-                        error = t.message ?: t.javaClass.simpleName
+                        error = t.describeForUser()
                     )
                 }
             }
@@ -146,8 +154,9 @@ class SubtitleViewModel @Inject constructor(
                 withContext(Dispatchers.IO) { TextFileStore.write(context, uri, text) }
                 _uiState.update { it.copy(savedName = name) }
             } catch (t: Throwable) {
+                Log.e(TAG, "Gagal menyimpan subtitle", t)
                 _uiState.update {
-                    it.copy(error = "Gagal menyimpan subtitle: ${t.message ?: t.javaClass.simpleName}")
+                    it.copy(error = "Gagal menyimpan subtitle: ${t.describeForUser()}")
                 }
             }
         }

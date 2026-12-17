@@ -19,12 +19,18 @@ object TextFileStore {
 
     private const val MAX_BYTES = 8L * 1024 * 1024
 
-    /** Encodings tried in order; UTF-8 is written back after editing. */
-    private val FALLBACK_CHARSETS = listOf(
-        Charset.forName("Shift_JIS"),
-        Charset.forName("GB18030"),
-        Charset.forName("windows-1252")
-    )
+    /**
+     * Encodings tried after UTF-8 fails.
+     *
+     * Resolved lazily: `Charset.forName` throws for encodings a specific
+     * Android build does not ship, and a throwing static initializer would
+     * surface as an opaque [ExceptionInInitializerError] on first use.
+     */
+    private val fallbackCharsets: List<Charset> by lazy {
+        listOf("Shift_JIS", "GB18030", "windows-1252")
+            .mapNotNull { name -> runCatching { Charset.forName(name) }.getOrNull() }
+            .distinct()
+    }
 
     fun displayName(context: Context, uri: Uri): String? {
         if (uri.scheme == "file") return uri.lastPathSegment?.let { File(it).name }
@@ -90,7 +96,8 @@ object TextFileStore {
         strictDecode(bytes, StandardCharsets.UTF_8)?.let {
             return it.removePrefix("\uFEFF")
         }
-        for (charset in FALLBACK_CHARSETS) {
+        val fallback = fallbackCharsets
+        for (charset in fallback) {
             strictDecode(bytes, charset)?.let { return it }
         }
         // Last resort: never fail to open a file the user picked.
