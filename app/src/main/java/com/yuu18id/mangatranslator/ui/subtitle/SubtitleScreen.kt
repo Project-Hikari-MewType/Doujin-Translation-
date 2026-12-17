@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuu18id.mangatranslator.R
+import com.yuu18id.mangatranslator.ui.translate.LanguageEngineSelectorBar
 
 /**
  * Plain-text subtitle editor. No video import/export: the user opens .srt,
@@ -109,6 +110,18 @@ fun SubtitleScreen(
                 text = stringResource(R.string.subtitle_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            // Same language + engine selector as the manga translation screen.
+            LanguageEngineSelectorBar(
+                sourceLang = state.sourceLang,
+                targetLang = state.targetLang,
+                translatorType = state.translatorType,
+                isTranslating = state.isTranslating,
+                showReviewToggle = false,
+                onSourceLangChanged = viewModel::setSourceLang,
+                onTargetLangChanged = viewModel::setTargetLang,
+                onTranslatorTypeChanged = viewModel::setTranslatorType
             )
 
             Row(

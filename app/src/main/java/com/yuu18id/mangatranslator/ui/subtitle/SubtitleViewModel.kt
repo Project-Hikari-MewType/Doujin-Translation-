@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuu18id.mangatranslator.data.storage.TextFileStore
 import com.yuu18id.mangatranslator.domain.model.Language
+import com.yuu18id.mangatranslator.domain.model.TranslatorType
 import com.yuu18id.mangatranslator.domain.repository.SettingsRepository
 import com.yuu18id.mangatranslator.domain.subtitle.describeForUser
 import com.yuu18id.mangatranslator.domain.usecase.TranslateSubtitleUseCase
@@ -34,8 +35,9 @@ data class SubtitleUiState(
     val error: String? = null,
     val savedName: String? = null,
     val cueCount: Int = 0,
-    val sourceLang: Language = Language.JPN,
-    val targetLang: Language = Language.IND
+    val sourceLang: Language? = Language.JPN,
+    val targetLang: Language = Language.IND,
+    val translatorType: TranslatorType = TranslatorType.NONE
 ) {
     val hasTranslation: Boolean get() = translatedText.isNotBlank()
 }
@@ -60,10 +62,23 @@ class SubtitleViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     sourceLang = config.translator.sourceLang ?: Language.JPN,
-                    targetLang = config.translator.targetLang
+                    targetLang = config.translator.targetLang,
+                    translatorType = config.translator.translatorType
                 )
             }
         }
+    }
+
+    fun setSourceLang(lang: Language?) {
+        _uiState.update { it.copy(sourceLang = lang) }
+    }
+
+    fun setTargetLang(lang: Language) {
+        _uiState.update { it.copy(targetLang = lang) }
+    }
+
+    fun setTranslatorType(type: TranslatorType) {
+        _uiState.update { it.copy(translatorType = type) }
     }
 
     fun open(uri: Uri) {
@@ -117,7 +132,15 @@ class SubtitleViewModel @Inject constructor(
                 it.copy(isTranslating = true, error = null, progress = 0f, stageMessage = "Menyiapkan...")
             }
             try {
-                val config = settingsRepository.getTranslationConfig().first()
+                val config = settingsRepository.getTranslationConfig().first().let { saved ->
+                    saved.copy(
+                        translator = saved.translator.copy(
+                            sourceLang = current.sourceLang,
+                            targetLang = current.targetLang,
+                            translatorType = current.translatorType
+                        )
+                    )
+                }
                 val result = useCase.translate(
                     source = current.editorText,
                     config = config.translator,
