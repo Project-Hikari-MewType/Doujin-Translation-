@@ -248,4 +248,16 @@
     <string name="notification_batch_progress_with_stage">%1$d / %2$d ページ (%3$d%%) • %4$s</string>
     <string name="notification_batch_complete_title">チャプター翻訳完了</string>
     <string name="notification_batch_complete_msg">%1$d / %2$d ページの翻訳が完了しました</string>
+    <!-- Subtitle Translator -->
+    <string name="subtitle_title">字幕を翻訳</string>
+    <string name="subtitle_subtitle">.srt/.ass/.vtt を開いて翻訳し、テキストを編集</string>
+    <string name="subtitle_hint">テキスト専用エディタ：タイミング、番号、ASS のスタイル項目は保持されます。各行を編集してテキストファイルとして保存できます。動画の読み込み／書き出しは行いません。</string>
+    <string name="subtitle_open">ファイルを開く</string>
+    <string name="subtitle_translate">翻訳</string>
+    <string name="subtitle_editor_label">字幕テキスト（編集可）</string>
+    <string name="subtitle_export">名前を付けて保存</string>
+    <string name="subtitle_error_title">字幕エラー</string>
+    <string name="subtitle_reset">元に戻す</string>
+    <string name="subtitle_saved_title">保存済み</string>
+    <string name="subtitle_saved_message">"%1$s" として保存しました</string>
 </resources>

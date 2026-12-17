@@ -27,6 +27,7 @@ import com.yuu18id.mangatranslator.ui.gallery.GalleryScreen
 import com.yuu18id.mangatranslator.ui.home.HomeScreen
 import com.yuu18id.mangatranslator.ui.reader.ReaderScreen
 import com.yuu18id.mangatranslator.ui.settings.SettingsScreen
+import com.yuu18id.mangatranslator.ui.subtitle.SubtitleScreen
 import com.yuu18id.mangatranslator.ui.translate.TranslateScreen
 
 sealed class Screen(val route: String) {
@@ -38,6 +39,7 @@ sealed class Screen(val route: String) {
             return "translate?imageUri=$encoded"
         }
     }
+    object Subtitle : Screen("subtitle")
     object Batch : Screen("batch")
     object Reader : Screen("reader/{translationId}") {
         fun createRoute(translationId: String) = "reader/$translationId"
@@ -143,6 +145,7 @@ fun AppNavigation(initialImageUri: android.net.Uri? = null) {
                 HomeScreen(
                     onNavigateToTranslate = { uri -> navController.navigate(Screen.Translate.createRoute(uri)) },
                     onNavigateToBatch = { navController.navigate(Screen.Batch.route) },
+                    onNavigateToSubtitle = { navController.navigate(Screen.Subtitle.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onNavigateToReader = { id -> navController.navigate(Screen.Reader.createRoute(id)) },
                     onNavigateToGallery = {
@@ -173,6 +176,9 @@ fun AppNavigation(initialImageUri: android.net.Uri? = null) {
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
                 )
+            }
+            composable(Screen.Subtitle.route) {
+                SubtitleScreen(onNavigateBack = { navController.popBackStack() })
             }
             composable(Screen.Batch.route) {
                 BatchScreen(

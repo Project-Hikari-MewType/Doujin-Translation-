@@ -285,4 +285,16 @@
     <string name="notification_batch_progress_with_stage">Halaman %1$d dari %2$d (%3$d%%) • %4$s</string>
     <string name="notification_batch_complete_title">Penerjemahan Chapter Selesai</string>
     <string name="notification_batch_complete_msg">%1$d dari %2$d halaman berhasil diterjemahkan</string>
+    <!-- Subtitle Translator -->
+    <string name="subtitle_title">Terjemah Subtitle</string>
+    <string name="subtitle_subtitle">Buka file .srt/.ass/.vtt, terjemahkan lalu edit teksnya</string>
+    <string name="subtitle_hint">Editor teks murni: timing, nomor baris, dan field gaya ASS dipertahankan. Edit baris mana pun, lalu simpan sebagai file teks. Tanpa impor/ekspor video.</string>
+    <string name="subtitle_open">Buka File</string>
+    <string name="subtitle_translate">Terjemahkan</string>
+    <string name="subtitle_editor_label">Teks subtitle (bisa diedit)</string>
+    <string name="subtitle_export">Simpan Sebagai</string>
+    <string name="subtitle_error_title">Masalah Subtitle</string>
+    <string name="subtitle_reset">Kembalikan ke asli</string>
+    <string name="subtitle_saved_title">Disimpan</string>
+    <string name="subtitle_saved_message">Tersimpan sebagai %1$s</string>
 </resources>

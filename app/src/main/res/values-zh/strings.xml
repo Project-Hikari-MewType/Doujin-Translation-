@@ -248,4 +248,16 @@
     <string name="notification_batch_progress_with_stage">第 %1$d 页，共 %2$d 页 (%3$d%%) • %4$s</string>
     <string name="notification_batch_complete_title">章节翻译完成</string>
     <string name="notification_batch_complete_msg">已成功翻译 %1$d / %2$d 页</string>
+    <!-- Subtitle Translator -->
+    <string name="subtitle_title">翻译字幕</string>
+    <string name="subtitle_subtitle">打开 .srt/.ass/.vtt，翻译并编辑文本</string>
+    <string name="subtitle_hint">纯文本编辑器：保留时间轴、字幕序号和 ASS 样式字段。可编辑任意行，然后保存为文本文件。不导入/导出视频。</string>
+    <string name="subtitle_open">打开文件</string>
+    <string name="subtitle_translate">翻译</string>
+    <string name="subtitle_editor_label">字幕文本（可编辑）</string>
+    <string name="subtitle_export">另存为</string>
+    <string name="subtitle_error_title">字幕错误</string>
+    <string name="subtitle_reset">重置</string>
+    <string name="subtitle_saved_title">已保存</string>
+    <string name="subtitle_saved_message">已另存为 %1$s</string>
 </resources>

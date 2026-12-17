@@ -285,4 +285,16 @@
     <string name="notification_batch_progress_with_stage">Page %1$d of %2$d (%3$d%%) • %4$s</string>
     <string name="notification_batch_complete_title">Chapter Translation Completed</string>
     <string name="notification_batch_complete_msg">%1$d of %2$d pages successfully translated</string>
+    <!-- Subtitle Translator -->
+    <string name="subtitle_title">Translate Subtitles</string>
+    <string name="subtitle_subtitle">Open an .srt/.ass/.vtt file, translate and edit the text</string>
+    <string name="subtitle_hint">Plain-text editor: timing, cue numbers and ASS style fields are preserved. Edit any line, then save as a text file. No video import or export.</string>
+    <string name="subtitle_open">Open File</string>
+    <string name="subtitle_translate">Translate</string>
+    <string name="subtitle_editor_label">Subtitle text (editable)</string>
+    <string name="subtitle_export">Save As</string>
+    <string name="subtitle_error_title">Subtitle Error</string>
+    <string name="subtitle_reset">Reset to original</string>
+    <string name="subtitle_saved_title">Saved</string>
+    <string name="subtitle_saved_message">Saved as %1$s</string>
 </resources>
