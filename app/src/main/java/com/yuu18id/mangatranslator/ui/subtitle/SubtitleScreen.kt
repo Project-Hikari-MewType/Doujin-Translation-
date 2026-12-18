@@ -119,6 +119,7 @@ fun SubtitleScreen(
                 translatorType = state.translatorType,
                 isTranslating = state.isTranslating,
                 showReviewToggle = false,
+                showOcrNote = false,
                 onSourceLangChanged = viewModel::setSourceLang,
                 onTargetLangChanged = viewModel::setTargetLang,
                 onTranslatorTypeChanged = viewModel::setTranslatorType

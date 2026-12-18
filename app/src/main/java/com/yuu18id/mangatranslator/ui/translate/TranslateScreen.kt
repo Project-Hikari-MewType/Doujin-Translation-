@@ -353,6 +353,7 @@ fun LanguageEngineSelectorBar(
     isTranslating: Boolean,
     isReviewModeEnabled: Boolean = false,
     showReviewToggle: Boolean = true,
+    showOcrNote: Boolean = true,
     onSourceLangChanged: (Language?) -> Unit,
     onTargetLangChanged: (Language) -> Unit,
     onTranslatorTypeChanged: (TranslatorType) -> Unit,
@@ -413,7 +414,7 @@ fun LanguageEngineSelectorBar(
         }
 
         // Explain which OCR pipeline is used when a non-Japanese source is selected.
-        if (sourceLang != null && sourceLang != Language.JPN) {
+        if (showOcrNote && sourceLang != null && sourceLang != Language.JPN) {
             Text(
                 text = stringResource(R.string.translate_source_ocr_note),
                 style = MaterialTheme.typography.labelSmall,
