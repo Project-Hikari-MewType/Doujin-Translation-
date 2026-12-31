@@ -133,6 +133,7 @@ class TranslateImageUseCase @Inject constructor(
             // - Manga-OCR is trained exclusively on Japanese manga typography, so
             //   other non-Japanese sources fall back to the general CTC recognizer.
             val effectiveOcrType = when {
+                config.ocr.ocrType.isExternalLocalEngine -> config.ocr.ocrType
                 sourceLang != null && sourceLang.isLatinScript -> {
                     // Explicit Latin choices (standard or comic) are respected;
                     // otherwise default to the comic-tuned variant.
@@ -166,7 +167,10 @@ class TranslateImageUseCase @Inject constructor(
                 }
                 else -> config.ocr.ocrType
             }
-            val effectiveOcrConfig = config.ocr.copy(ocrType = effectiveOcrType)
+            val effectiveOcrConfig = config.ocr.copy(
+                ocrType = effectiveOcrType,
+                sourceLanguage = sourceLang
+            )
             val isMangaOcr = effectiveOcrType == OcrType.MANGA_OCR
 
             // Concurrently start Inpainting in background only for lightweight CTC OCR
@@ -205,6 +209,8 @@ class TranslateImageUseCase @Inject constructor(
                 val ocrLabel = when (effectiveOcrType) {
                     OcrType.OCR_LATIN_CTC -> "Latin OCR"
                     OcrType.OCR_V6_CTC -> "PP-OCRv6 OCR"
+                    OcrType.PADDLE_OCR -> "Paddle OCR"
+                    OcrType.SCREENAI_OCR -> "ScreenAI/Lens OCR"
                     else -> "CTC OCR"
                 }
                 currentStage = PipelineStage.OCR

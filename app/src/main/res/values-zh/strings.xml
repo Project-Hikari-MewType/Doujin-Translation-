@@ -260,4 +260,20 @@
     <string name="subtitle_reset">重置</string>
     <string name="subtitle_saved_title">已保存</string>
     <string name="subtitle_saved_message">已另存为 %1$s</string>
+    <string name="ocr_engine_paddle">Paddle OCR（Chimahon 本地 - 漫畫特化）</string>
+    <string name="ocr_engine_screenai">Google Lens / ScreenAI 端側（Chimahon 本地）</string>
+    <string name="settings_local_ocr">本地 OCR 模型</string>
+    <string name="settings_local_ocr_subtitle">改編自 Chimahon 本地 OCR 的可選 OCR 引擎。從 GitHub Releases 下載到應用私有儲存空間，不內建於 APK。</string>
+    <string name="settings_local_ocr_note">下載後，可選擇「Paddle OCR」或「ScreenAI」作為 OCR 引擎，或在編輯器的文字掃描框直接使用。</string>
+    <string name="typeset_scan_button">掃描文字框</string>
+    <string name="typeset_scan_title">掃描文字區域</string>
+    <string name="typeset_scan_hint">在要掃描的文字上拖曳出方框，然後點擊掃描。</string>
+    <string name="typeset_scan_action">掃描所選區域</string>
+    <string name="typeset_scan_cancel">取消</string>
+    <string name="typeset_scan_scanning">正在掃描文字...</string>
+    <string name="typeset_scan_no_result">所選區域未偵測到文字。</string>
+    <string name="typeset_scan_engine_missing">尚未下載 OCR 模型。請開啟設定 > 本地 OCR 模型進行下載。</string>
+    <string name="typeset_scan_added">已掃描 %1$d 行文字。</string>
+    <string name="typeset_scan_reset_area">重設區域</string>
+    <string name="typeset_scan_error">掃描失敗：%1$s</string>
 </resources>

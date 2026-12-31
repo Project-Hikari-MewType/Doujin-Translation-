@@ -13,7 +13,8 @@ import javax.inject.Singleton
 @Singleton
 class CompositeOcrEngine @Inject constructor(
     private val ctcOcrEngine: CtcOcrEngine,
-    private val mangaOcrEngine: MangaOcrEngine
+    private val mangaOcrEngine: MangaOcrEngine,
+    private val chimahonOcrEngine: ChimahonOcrEngine
 ) : OcrEngine {
 
     companion object {
@@ -26,6 +27,10 @@ class CompositeOcrEngine @Inject constructor(
         config: OcrConfig
     ): List<Quadrilateral> {
         return when (config.ocrType) {
+            OcrType.PADDLE_OCR, OcrType.SCREENAI_OCR -> {
+                Log.i(TAG, "▶ Running ${config.ocrType.displayName}...")
+                chimahonOcrEngine.recognize(image, textRegions, config)
+            }
             OcrType.MANGA_OCR -> {
                 Log.i(TAG, "▶ Running Manga-OCR (Full FP32 Vision Transformer)...")
                 mangaOcrEngine.recognize(image, textRegions, config)
@@ -50,6 +55,9 @@ class CompositeOcrEngine @Inject constructor(
         config: OcrConfig
     ): List<TextBlock> {
         return when (config.ocrType) {
+            OcrType.PADDLE_OCR, OcrType.SCREENAI_OCR -> {
+                chimahonOcrEngine.recognizeBlocks(image, blocks, config)
+            }
             OcrType.MANGA_OCR -> {
                 Log.i(TAG, "▶ Running Manga-OCR on Speech Bubbles (Full FP32 ViT)...")
                 mangaOcrEngine.recognizeBlocks(image, blocks, config)

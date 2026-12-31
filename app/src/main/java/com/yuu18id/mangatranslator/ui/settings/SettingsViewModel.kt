@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelCatalog
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelManager
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelState
+import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModel
+import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModelManager
+import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModelState
 import com.yuu18id.mangatranslator.data.translation.model.AiModelInfo
 import com.yuu18id.mangatranslator.data.translation.model.ModelFetcherService
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
@@ -34,7 +37,8 @@ data class SettingsUiState(
     val customBaseUrl: String = "http://localhost:11434/v1",
     val localModels: List<com.yuu18id.mangatranslator.data.ml.local.LocalModelInfo> = LocalModelCatalog.models,
     val localModelStates: Map<String, LocalModelState> = emptyMap(),
-    val selectedLocalModelId: String = LocalModelCatalog.DEFAULT_MODEL_ID
+    val selectedLocalModelId: String = LocalModelCatalog.DEFAULT_MODEL_ID,
+    val ocrModelStates: Map<ChimahonOcrModel, ChimahonOcrModelState> = emptyMap()
 ) {
     // Backwards-compatible convenience properties
     val openAiKey: String get() = apiKeys[TranslatorType.OPENAI] ?: ""
@@ -55,7 +59,8 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val historyRepository: HistoryRepository,
     private val modelFetcherService: ModelFetcherService,
-    private val localModelManager: LocalModelManager
+    private val localModelManager: LocalModelManager,
+    private val ocrModelManager: ChimahonOcrModelManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -66,6 +71,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             localModelManager.states.collect { states ->
                 _uiState.update { it.copy(localModelStates = states) }
+            }
+        }
+        viewModelScope.launch {
+            ocrModelManager.states.collect { states ->
+                _uiState.update { it.copy(ocrModelStates = states) }
             }
         }
     }
@@ -117,6 +127,14 @@ class SettingsViewModel @Inject constructor(
 
     fun deleteLocalModel(modelId: String) {
         localModelManager.delete(modelId)
+    }
+
+    fun downloadOcrModel(model: ChimahonOcrModel) {
+        ocrModelManager.startDownload(model)
+    }
+
+    fun deleteOcrModel(model: ChimahonOcrModel) {
+        ocrModelManager.delete(model)
     }
 
     fun updateSourceLanguage(language: Language?) {

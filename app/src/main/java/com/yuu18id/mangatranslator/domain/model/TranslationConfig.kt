@@ -22,7 +22,8 @@ data class DetectorConfig(
 
 data class OcrConfig(
     val ocrType: OcrType = OcrType.OCR_48PX_CTC,
-    val minTextLength: Int = 0
+    val minTextLength: Int = 0,
+    val sourceLanguage: Language? = null
 )
 
 data class TranslatorConfig(

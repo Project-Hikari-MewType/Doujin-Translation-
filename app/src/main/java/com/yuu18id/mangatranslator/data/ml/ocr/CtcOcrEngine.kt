@@ -32,6 +32,8 @@ class CtcOcrEngine @Inject constructor(
                 OcrType.OCR_LATIN_CTC -> "Latin OCR (PP-OCRv5)"
                 OcrType.OCR_V6_CTC -> "PP-OCRv6 Multilingual OCR"
                 OcrType.MANGA_OCR -> "Manga-OCR (ViT)"
+                OcrType.PADDLE_OCR -> "Paddle OCR"
+                OcrType.SCREENAI_OCR -> "ScreenAI/Lens OCR"
                 else -> "CTC OCR (48px)"
             }
         }

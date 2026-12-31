@@ -297,4 +297,20 @@
     <string name="subtitle_reset">Kembalikan ke asli</string>
     <string name="subtitle_saved_title">Disimpan</string>
     <string name="subtitle_saved_message">Tersimpan sebagai %1$s</string>
+    <string name="ocr_engine_paddle">Paddle OCR (Chimahon Lokal - Khusus Manga)</string>
+    <string name="ocr_engine_screenai">Google Lens / ScreenAI On-Device (Chimahon Lokal)</string>
+    <string name="settings_local_ocr">Model OCR Lokal</string>
+    <string name="settings_local_ocr_subtitle">Mesin OCR opsional hasil adaptasi OCR lokal Chimahon. Diunduh dari GitHub Releases ke penyimpanan internal aplikasi; tidak dibundel di APK.</string>
+    <string name="settings_local_ocr_note">Setelah diunduh, pilih "Paddle OCR" atau "ScreenAI" sebagai mesin OCR, atau gunakan langsung lewat kotak scan teks di editor.</string>
+    <string name="typeset_scan_button">Scan Kotak Teks</string>
+    <string name="typeset_scan_title">Scan Area Teks</string>
+    <string name="typeset_scan_hint">Tarik kotak di atas teks yang ingin dipindai, lalu ketuk Scan.</string>
+    <string name="typeset_scan_action">Scan Area Terpilih</string>
+    <string name="typeset_scan_cancel">Batal</string>
+    <string name="typeset_scan_scanning">Memindai teks...</string>
+    <string name="typeset_scan_no_result">Tidak ada teks terdeteksi di area yang dipilih.</string>
+    <string name="typeset_scan_engine_missing">Model OCR belum diunduh. Buka Pengaturan > Model OCR Lokal untuk mengunduhnya.</string>
+    <string name="typeset_scan_added">%1$d baris teks berhasil dipindai.</string>
+    <string name="typeset_scan_reset_area">Reset Area</string>
+    <string name="typeset_scan_error">Pemindaian gagal: %1$s</string>
 </resources>

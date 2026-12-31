@@ -1,6 +1,7 @@
 package com.yuu18id.mangatranslator.ui.translate.editor
 
 import android.graphics.Paint
+import android.graphics.RectF
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.yuu18id.mangatranslator.R
 import com.yuu18id.mangatranslator.data.textline.TextPostProcessor
 import com.yuu18id.mangatranslator.domain.model.CustomFontFamily
@@ -63,7 +65,8 @@ fun RenderEditorDialog(
     inpaintedBitmap: ImageBitmap,
     initialBlocks: List<TextBlock>,
     onDismiss: () -> Unit,
-    onConfirmBlocks: (List<TextBlock>) -> Unit
+    onConfirmBlocks: (List<TextBlock>) -> Unit,
+    onScanTextRegion: (suspend (RectF) -> List<TextBlock>)? = null
 ) {
     BackHandler(onBack = onDismiss)
 
@@ -83,6 +86,13 @@ fun RenderEditorDialog(
     var isEyedropperActive by remember { mutableStateOf(false) }
     var eyedropperSampledColor by remember { mutableStateOf<Int?>(null) }
     var showOriginalImage by remember { mutableStateOf(false) }
+    var isScanMode by remember { mutableStateOf(false) }
+    var scanRect by remember { mutableStateOf<RectF?>(null) }
+    var isScanning by remember { mutableStateOf(false) }
+    var scanMessageRes by remember { mutableStateOf<Int?>(null) }
+    var scanMessageCount by remember { mutableStateOf(0) }
+    var scanErrorMessage by remember { mutableStateOf("") }
+    val scanScope = rememberCoroutineScope()
 
     val selectedBlock = blocks.find { it.id == selectedBlockId }
 
@@ -110,6 +120,25 @@ fun RenderEditorDialog(
                         }
                     },
                     actions = {
+                        if (onScanTextRegion != null) {
+                            IconButton(
+                                onClick = {
+                                    isScanMode = !isScanMode
+                                    if (!isScanMode) {
+                                        scanRect = null
+                                        scanMessageRes = null
+                                        scanErrorMessage = ""
+                                    }
+                                    isEyedropperActive = false
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DocumentScanner,
+                                    contentDescription = stringResource(R.string.typeset_scan_button),
+                                    tint = if (isScanMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         if (originalBitmap != null) {
                             IconButton(
                                 onClick = { showOriginalImage = !showOriginalImage }
@@ -157,7 +186,121 @@ fun RenderEditorDialog(
                 )
             },
             bottomBar = {
-                if (isEyedropperActive) {
+                if (isScanMode) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
+                        tonalElevation = 8.dp,
+                        shadowElevation = 12.dp,
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = if (isScanning) stringResource(R.string.typeset_scan_scanning) else stringResource(R.string.typeset_scan_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            scanMessageRes?.let { msgRes ->
+                                Text(
+                                    text = if (msgRes == R.string.typeset_scan_added) {
+                                        stringResource(msgRes, scanMessageCount)
+                                    } else if (msgRes == R.string.typeset_scan_error && scanErrorMessage.isNotBlank()) {
+                                        scanErrorMessage
+                                    } else {
+                                        stringResource(msgRes)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (msgRes == R.string.typeset_scan_no_result || msgRes == R.string.typeset_scan_error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        isScanMode = false
+                                        scanRect = null
+                                        scanMessageRes = null
+                                        scanErrorMessage = ""
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    enabled = !isScanning
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.typeset_scan_cancel))
+                                }
+                                if (scanRect != null) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            scanRect = null
+                                            scanMessageRes = null
+                                            scanErrorMessage = ""
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        enabled = !isScanning
+                                    ) {
+                                        Text(stringResource(R.string.typeset_scan_reset_area))
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        val scanner = onScanTextRegion ?: return@Button
+                                        val area = scanRect ?: RectF(0f, 0f, originalBitmap?.width?.toFloat() ?: 0f, originalBitmap?.height?.toFloat() ?: 0f)
+                                        if (area.width() <= 8f || area.height() <= 8f) {
+                                            scanMessageRes = R.string.typeset_scan_no_result
+                                            return@Button
+                                        }
+                                        isScanning = true
+                                        scanMessageRes = null
+                                        scanErrorMessage = ""
+                                        scanScope.launch {
+                                            try {
+                                                val scanned = scanner(area)
+                                                if (scanned.isEmpty()) {
+                                                    scanMessageRes = R.string.typeset_scan_no_result
+                                                } else {
+                                                    var nextId = (blocks.maxOfOrNull { it.id } ?: 0) + 1
+                                                    val newBlocks = scanned.map { tb ->
+                                                        val id = nextId++
+                                                        EditableRenderBlock.fromTextBlock(id, tb)
+                                                    }
+                                                    blocks = blocks + newBlocks
+                                                    selectedBlockId = newBlocks.last().id
+                                                    scanMessageCount = newBlocks.size
+                                                    scanMessageRes = R.string.typeset_scan_added
+                                                    scanRect = null
+                                                    isScanMode = false
+                                                }
+                                            } catch (t: Throwable) {
+                                                scanMessageRes = R.string.typeset_scan_error
+                                                scanErrorMessage = t.message ?: ""
+                                            } finally {
+                                                isScanning = false
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1.5f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    enabled = (scanRect != null || originalBitmap != null) && !isScanning
+                                ) {
+                                    Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.typeset_scan_action))
+                                }
+                            }
+                        }
+                    }
+                } else if (isEyedropperActive) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -656,6 +799,9 @@ fun RenderEditorDialog(
                     },
                     isEyedropperActive = isEyedropperActive,
                     onColorSampled = { eyedropperSampledColor = it },
+                    isScanMode = isScanMode,
+                    scanRect = scanRect,
+                    onScanRectChange = { scanRect = it },
                     modifier = Modifier.fillMaxSize()
                 )
             }

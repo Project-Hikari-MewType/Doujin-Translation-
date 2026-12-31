@@ -297,4 +297,20 @@
     <string name="subtitle_reset">Reset to original</string>
     <string name="subtitle_saved_title">Saved</string>
     <string name="subtitle_saved_message">Saved as %1$s</string>
+    <string name="ocr_engine_paddle">Paddle OCR (Chimahon Local - Manga Tuned)</string>
+    <string name="ocr_engine_screenai">Google Lens / ScreenAI On-Device (Chimahon Local)</string>
+    <string name="settings_local_ocr">Local OCR Models</string>
+    <string name="settings_local_ocr_subtitle">Optional OCR engines adapted from Chimahon local OCR. Downloaded from GitHub Releases into app-private storage; not bundled in the APK.</string>
+    <string name="settings_local_ocr_note">After downloading, pick "Paddle OCR" or "ScreenAI" as the OCR engine, or use it directly in the text-scan box in the editor.</string>
+    <string name="typeset_scan_button">Scan Text Box</string>
+    <string name="typeset_scan_title">Scan Text Area</string>
+    <string name="typeset_scan_hint">Drag a box over the text to scan, or tap Scan after choosing an area.</string>
+    <string name="typeset_scan_action">Scan Selected Area</string>
+    <string name="typeset_scan_cancel">Cancel</string>
+    <string name="typeset_scan_scanning">Scanning text...</string>
+    <string name="typeset_scan_no_result">No text detected in the selected area.</string>
+    <string name="typeset_scan_engine_missing">OCR model is not downloaded. Open Settings > Local OCR Models to download it.</string>
+    <string name="typeset_scan_added">Scanned %1$d text lines.</string>
+    <string name="typeset_scan_reset_area">Reset Area</string>
+    <string name="typeset_scan_error">Scan failed: %1$s</string>
 </resources>

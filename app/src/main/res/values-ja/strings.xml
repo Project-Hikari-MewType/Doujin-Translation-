@@ -260,4 +260,20 @@
     <string name="subtitle_reset">元に戻す</string>
     <string name="subtitle_saved_title">保存済み</string>
     <string name="subtitle_saved_message">"%1$s" として保存しました</string>
+    <string name="ocr_engine_paddle">Paddle OCR (Chimahon ローカル - 漫画向け)</string>
+    <string name="ocr_engine_screenai">Google Lens / ScreenAI オンデバイス (Chimahon ローカル)</string>
+    <string name="settings_local_ocr">ローカル OCR モデル</string>
+    <string name="settings_local_ocr_subtitle">Chimahon のローカル OCR から移植した任意の OCR エンジンです。GitHub Releases からアプリ専用ストレージへダウンロードし、APK には同梱しません。</string>
+    <string name="settings_local_ocr_note">ダウンロード後、OCR エンジンとして「Paddle OCR」または「ScreenAI」を選択するか、エディターのテキストスキャン枠から直接使用できます。</string>
+    <string name="typeset_scan_button">テキスト枠をスキャン</string>
+    <string name="typeset_scan_title">テキスト領域をスキャン</string>
+    <string name="typeset_scan_hint">スキャンしたいテキストを囲むように枠をドラッグし、スキャンをタップしてください。</string>
+    <string name="typeset_scan_action">選択した領域をスキャン</string>
+    <string name="typeset_scan_cancel">キャンセル</string>
+    <string name="typeset_scan_scanning">テキストをスキャン中...</string>
+    <string name="typeset_scan_no_result">選択した領域にテキストは検出されませんでした。</string>
+    <string name="typeset_scan_engine_missing">OCR モデルが未ダウンロードです。設定 > ローカル OCR モデルからダウンロードしてください。</string>
+    <string name="typeset_scan_added">%1$d 行のテキストをスキャンしました。</string>
+    <string name="typeset_scan_reset_area">領域をリセット</string>
+    <string name="typeset_scan_error">スキャンに失敗しました: %1$s</string>
 </resources>

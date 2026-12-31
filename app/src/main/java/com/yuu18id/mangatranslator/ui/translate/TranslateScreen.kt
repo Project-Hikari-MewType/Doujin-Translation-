@@ -226,7 +226,8 @@ fun TranslateScreen(
                 onDismiss = viewModel::dismissRenderEditor,
                 onConfirmBlocks = { updatedBlocks ->
                     viewModel.applyEditedRender(updatedBlocks)
-                }
+                },
+                onScanTextRegion = { rect -> viewModel.scanTextRegion(rect) }
             )
         }
     }

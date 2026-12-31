@@ -39,6 +39,8 @@ import com.yuu18id.mangatranslator.R
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelCatalog
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelInfo
 import com.yuu18id.mangatranslator.data.ml.local.LocalModelState
+import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModel
+import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModelState
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
 import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.model.TranslatorType
@@ -171,6 +173,9 @@ fun SettingsScreen(
 
             // 2b. On-device local AI models (Hugging Face downloads)
             LocalAiSettingsSection(viewModel = viewModel, uiState = uiState)
+
+            // 2c. Optional local OCR models (Chimahon Paddle OCR / ScreenAI)
+            LocalOcrSettingsSection(viewModel = viewModel, uiState = uiState)
 
             // 3. LLM Custom System Prompt
             CustomSystemPromptSection(viewModel = viewModel, uiState = uiState)
@@ -674,6 +679,131 @@ fun LocalAiSettingsSection(
 
             Text(
                 text = stringResource(R.string.settings_local_model_no_model),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun LocalOcrSettingsSection(
+    viewModel: SettingsViewModel,
+    uiState: SettingsUiState
+) {
+    SettingsSection(
+        title = stringResource(R.string.settings_local_ocr),
+        icon = Icons.Default.DocumentScanner
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_local_ocr_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+            ChimahonOcrModel.entries.forEach { model ->
+                val state = uiState.ocrModelStates[model] ?: ChimahonOcrModelState.NotDownloaded
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = model.displayName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${localFormatBytes(model.downloadSizeBytes)} • ${model.description}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        when (state) {
+                            is ChimahonOcrModelState.NotDownloaded -> {
+                                OutlinedButton(
+                                    onClick = { viewModel.downloadOcrModel(model) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.settings_local_model_download))
+                                }
+                            }
+                            is ChimahonOcrModelState.Downloading -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    LinearProgressIndicator(
+                                        progress = { state.progress },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.settings_local_model_downloaded_bytes,
+                                            localFormatBytes(state.downloadedBytes),
+                                            localFormatBytes(state.totalBytes)
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            is ChimahonOcrModelState.Downloaded -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF2E7D32),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.settings_local_model_ready),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color(0xFF2E7D32)
+                                        )
+                                    }
+                                    TextButton(onClick = { viewModel.deleteOcrModel(model) }) {
+                                        Text(
+                                            text = stringResource(R.string.settings_local_model_delete),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+                            is ChimahonOcrModelState.Failed -> {
+                                Text(
+                                    text = state.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                OutlinedButton(
+                                    onClick = { viewModel.downloadOcrModel(model) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.settings_local_model_retry))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_local_ocr_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)

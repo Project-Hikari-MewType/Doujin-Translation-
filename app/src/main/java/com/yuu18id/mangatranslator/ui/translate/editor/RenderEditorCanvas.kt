@@ -85,6 +85,9 @@ fun RenderEditorCanvas(
     showOriginal: Boolean = false,
     isEyedropperActive: Boolean = false,
     onColorSampled: ((Int) -> Unit)? = null,
+    isScanMode: Boolean = false,
+    scanRect: RectF? = null,
+    onScanRectChange: ((RectF) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -112,6 +115,9 @@ fun RenderEditorCanvas(
     val currentIsEyedropperActive by rememberUpdatedState(isEyedropperActive)
     val currentOnColorSampled by rememberUpdatedState(onColorSampled)
     val currentShowOriginal by rememberUpdatedState(showOriginal)
+    val currentIsScanMode by rememberUpdatedState(isScanMode)
+    val currentScanRect by rememberUpdatedState(scanRect)
+    val currentOnScanRectChange by rememberUpdatedState(onScanRectChange)
 
     var eyedropperScreenPos by remember { mutableStateOf<Offset?>(null) }
     var eyedropperImgPt by remember { mutableStateOf<PointF?>(null) }
@@ -177,7 +183,7 @@ fun RenderEditorCanvas(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFF181818))
-            .pointerInput(imageWidth, imageHeight, isEyedropperActive) {
+            .pointerInput(imageWidth, imageHeight, isEyedropperActive, isScanMode) {
                 awaitEachGesture {
                     val firstDown = awaitFirstDown(requireUnconsumed = false)
                     val canvasW = size.width.toFloat()
@@ -198,6 +204,48 @@ fun RenderEditorCanvas(
                         val ix = (pos.x - iLeft) / dScale
                         val iy = (pos.y - iTop) / dScale
                         return PointF(ix.coerceIn(0f, imageWidth), iy.coerceIn(0f, imageHeight))
+                    }
+
+                    if (currentIsScanMode) {
+                        val startImgPt = screenToImage(firstDown.position, scale, offset)
+                        var endImgPt = startImgPt
+                        fun publishRect() {
+                            val l = min(startImgPt.x, endImgPt.x)
+                            val t = min(startImgPt.y, endImgPt.y)
+                            val r = max(startImgPt.x, endImgPt.x)
+                            val b = max(startImgPt.y, endImgPt.y)
+                            if (r - l >= 8f && b - t >= 8f) {
+                                currentOnScanRectChange?.invoke(RectF(l, t, r, b))
+                            }
+                        }
+                        firstDown.consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val downPointers = event.changes.filter { it.pressed }
+                            if (downPointers.isEmpty()) break
+                            if (downPointers.size >= 2) {
+                                val centroid = event.calculateCentroid(useCurrent = false)
+                                val zoom = event.calculateZoom()
+                                val pan = event.calculatePan()
+                                val oldScale = scale
+                                val newScale = (scale * zoom).coerceIn(1.0f, 5.0f)
+                                val center = Offset(canvasW / 2f, canvasH / 2f)
+                                val centroidFromCenter = centroid - center
+                                val scaleFactor = newScale / oldScale
+                                val unClampedOffset =
+                                    (offset - centroidFromCenter) * scaleFactor + centroidFromCenter + pan
+                                scale = newScale
+                                offset = clampOffset(unClampedOffset, newScale, canvasW, canvasH, fitWidth, fitHeight)
+                                event.changes.forEach { it.consume() }
+                            } else {
+                                val change = downPointers.first()
+                                endImgPt = screenToImage(change.position, scale, offset)
+                                publishRect()
+                                change.consume()
+                            }
+                        }
+                        publishRect()
+                        return@awaitEachGesture
                     }
 
                     if (currentIsEyedropperActive) {
@@ -455,7 +503,7 @@ fun RenderEditorCanvas(
                         fillPaint.color = blockTextColor
                         strokePaint.color = blockStrokeColor
 
-                        if (currentIsEyedropperActive) {
+                    if (currentIsEyedropperActive) {
                             fillPaint.alpha = 45
                             strokePaint.alpha = 45
                         } else {
@@ -559,6 +607,56 @@ fun RenderEditorCanvas(
                 }
 
                 nativeCanvas.restore()
+
+                // 3b. Scan-box overlay (adapted from Chimahon's OcrRegionSelector)
+                val activeScanRect = currentScanRect
+                if (currentIsScanMode || activeScanRect != null) {
+                    val overlayPaint = Paint().apply {
+                        color = android.graphics.Color.argb(140, 0, 0, 0)
+                        style = Paint.Style.FILL
+                    }
+                    fun imageToScreenX(imgX: Float) = imgLeft + imgX * currentDisplayScale
+                    fun imageToScreenY(imgY: Float) = imgTop + imgY * currentDisplayScale
+                    if (activeScanRect != null) {
+                        val sl = imageToScreenX(activeScanRect.left)
+                        val st = imageToScreenY(activeScanRect.top)
+                        val sr = imageToScreenX(activeScanRect.right)
+                        val sb = imageToScreenY(activeScanRect.bottom)
+                        // Shade everything outside the selected region.
+                        nativeCanvas.drawRect(0f, 0f, canvasW, st, overlayPaint)
+                        nativeCanvas.drawRect(0f, sb, canvasW, canvasH, overlayPaint)
+                        nativeCanvas.drawRect(0f, st, sl, sb, overlayPaint)
+                        nativeCanvas.drawRect(sr, st, canvasW, sb, overlayPaint)
+
+                        val boxPaint = Paint().apply {
+                            style = Paint.Style.STROKE
+                            strokeWidth = 3f * density
+                            color = android.graphics.Color.argb(255, 76, 175, 80)
+                            isAntiAlias = true
+                        }
+                        nativeCanvas.drawRect(sl, st, sr, sb, boxPaint)
+
+                        val handlePaint = Paint().apply {
+                            style = Paint.Style.FILL
+                            color = android.graphics.Color.WHITE
+                            isAntiAlias = true
+                        }
+                        val handleStroke = Paint().apply {
+                            style = Paint.Style.STROKE
+                            strokeWidth = 2.5f * density
+                            color = android.graphics.Color.argb(255, 76, 175, 80)
+                            isAntiAlias = true
+                        }
+                        val hr = 8f * density
+                        val corners = listOf(
+                            Offset(sl, st), Offset(sr, st), Offset(sr, sb), Offset(sl, sb)
+                        )
+                        for (c in corners) {
+                            nativeCanvas.drawCircle(c.x, c.y, hr, handlePaint)
+                            nativeCanvas.drawCircle(c.x, c.y, hr, handleStroke)
+                        }
+                    }
+                }
 
                 // 4. Magnifier Loupe when Eyedropper mode is active
                 if (currentIsEyedropperActive && eyedropperScreenPos != null && eyedropperImgPt != null && sampledColorInt != null) {

@@ -33,11 +33,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
+import com.yuu18id.mangatranslator.data.ml.OcrEngine
+import com.yuu18id.mangatranslator.data.ml.TextDetector
 import com.yuu18id.mangatranslator.data.ml.TextRenderer
 import com.yuu18id.mangatranslator.data.storage.BitmapDecoder
 import com.yuu18id.mangatranslator.data.storage.UriAccess
 import com.yuu18id.mangatranslator.data.textline.TextPostProcessor
+import com.yuu18id.mangatranslator.data.textline.TextlineMerger
 import com.yuu18id.mangatranslator.data.translation.TranslatorFactory
+import com.yuu18id.mangatranslator.domain.model.OcrType
 import com.yuu18id.mangatranslator.domain.model.TextBlock
 import com.yuu18id.mangatranslator.domain.model.TranslationResult
 
@@ -76,6 +80,9 @@ class TranslateViewModel @Inject constructor(
     private val translatorFactory: TranslatorFactory,
     private val textRenderer: TextRenderer,
     private val textPostProcessor: TextPostProcessor,
+    private val ocrEngine: OcrEngine,
+    private val textDetector: TextDetector,
+    private val textlineMerger: TextlineMerger,
     private val settingsRepository: SettingsRepository,
     private val historyRepository: HistoryRepository,
     @ApplicationContext private val context: Context,
@@ -363,6 +370,69 @@ class TranslateViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Scans a user-drawn region of the original page with the configured OCR
+     * engine and returns text blocks in full-image coordinates. Used by the
+     * "Scan Text Box" mode in the render editor.
+     */
+    suspend fun scanTextRegion(rect: android.graphics.RectF): List<TextBlock> {
+        val original = _originalBitmap ?: throw IllegalStateException("Gambar asli belum dimuat")
+        val l = rect.left.toInt().coerceIn(0, original.width - 1)
+        val t = rect.top.toInt().coerceIn(0, original.height - 1)
+        val r = rect.right.toInt().coerceIn(l + 1, original.width)
+        val b = rect.bottom.toInt().coerceIn(t + 1, original.height)
+        val cropW = r - l
+        val cropH = b - t
+
+        val savedConfig = settingsRepository.getTranslationConfig().first()
+        val sourceLang = _uiState.value.sourceLang
+        val ocrConfig = savedConfig.ocr.copy(sourceLanguage = sourceLang)
+
+        val crop = Bitmap.createBitmap(original, l, t, cropW, cropH)
+        try {
+            val blocks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                if (ocrConfig.ocrType.isExternalLocalEngine) {
+                    val quads = ocrEngine.recognize(crop, emptyList(), ocrConfig)
+                    textlineMerger.merge(quads)
+                } else {
+                    val detections = textDetector.detect(crop, savedConfig.detector)
+                    if (detections.textlines.isEmpty()) {
+                        emptyList()
+                    } else if (ocrConfig.ocrType == OcrType.MANGA_OCR) {
+                        val clusters = textlineMerger.merge(detections.textlines)
+                        ocrEngine.recognizeBlocks(crop, clusters, ocrConfig)
+                    } else {
+                        val quads = ocrEngine.recognize(crop, detections.textlines, ocrConfig)
+                        textlineMerger.merge(quads)
+                    }
+                }
+            }
+            return blocks.map { block -> offsetBlock(block, l.toFloat(), t.toFloat()) }
+        } finally {
+            if (!crop.isRecycled) crop.recycle()
+        }
+    }
+
+    private fun offsetBlock(block: TextBlock, dx: Float, dy: Float): TextBlock {
+        fun offsetQuad(q: com.yuu18id.mangatranslator.domain.model.Quadrilateral) = q.copy(
+            pts = q.pts.map { android.graphics.PointF(it.x + dx, it.y + dy) },
+            fgColor = q.fgColor,
+            bgColor = q.bgColor
+        )
+        val newLines = block.lines.map { offsetQuad(it) }
+        return block.copy(
+            lines = newLines,
+            boundingBox = android.graphics.RectF(
+                block.boundingBox.left + dx,
+                block.boundingBox.top + dy,
+                block.boundingBox.right + dx,
+                block.boundingBox.bottom + dy
+            ),
+            fgColor = block.fgColor,
+            bgColor = block.bgColor
+        )
     }
 
     fun openRenderEditor() {
