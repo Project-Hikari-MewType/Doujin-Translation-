@@ -313,4 +313,15 @@
     <string name="typeset_scan_added">Scanned %1$d text lines.</string>
     <string name="typeset_scan_reset_area">Reset Area</string>
     <string name="typeset_scan_error">Scan failed: %1$s</string>
+
+    <string name="notification_channel_model_download_title">Model Download</string>
+    <string name="notification_channel_model_download_desc">Shows background progress of local AI and OCR model downloads</string>
+    <string name="notification_model_download_title">Downloading model</string>
+    <string name="notification_model_download_preparing">Preparing download…</string>
+    <string name="notification_model_download_progress">%1$s • %2$d%%</string>
+    <string name="notification_model_download_multiple">%1$d models • %2$d%%</string>
+    <string name="notification_model_download_complete_title">Model download complete</string>
+    <string name="notification_model_download_complete_msg">The model is ready to use offline.</string>
+    <string name="notification_model_download_failed_title">Model download failed</string>
+    <string name="notification_model_download_failed_msg">%1$s</string>
 </resources>

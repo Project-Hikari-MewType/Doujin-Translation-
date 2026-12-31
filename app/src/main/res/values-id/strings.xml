@@ -313,4 +313,15 @@
     <string name="typeset_scan_added">%1$d baris teks berhasil dipindai.</string>
     <string name="typeset_scan_reset_area">Reset Area</string>
     <string name="typeset_scan_error">Pemindaian gagal: %1$s</string>
+
+    <string name="notification_channel_model_download_title">Unduhan Model</string>
+    <string name="notification_channel_model_download_desc">Menampilkan progres latar belakang unduhan model AI lokal dan OCR</string>
+    <string name="notification_model_download_title">Mengunduh model</string>
+    <string name="notification_model_download_preparing">Menyiapkan unduhan…</string>
+    <string name="notification_model_download_progress">%1$s • %2$d%%</string>
+    <string name="notification_model_download_multiple">%1$d model • %2$d%%</string>
+    <string name="notification_model_download_complete_title">Unduhan model selesai</string>
+    <string name="notification_model_download_complete_msg">Model siap digunakan secara offline.</string>
+    <string name="notification_model_download_failed_title">Unduhan model gagal</string>
+    <string name="notification_model_download_failed_msg">%1$s</string>
 </resources>

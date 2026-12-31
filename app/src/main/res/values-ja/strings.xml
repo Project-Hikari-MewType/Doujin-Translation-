@@ -276,4 +276,15 @@
     <string name="typeset_scan_added">%1$d 行のテキストをスキャンしました。</string>
     <string name="typeset_scan_reset_area">領域をリセット</string>
     <string name="typeset_scan_error">スキャンに失敗しました: %1$s</string>
+
+    <string name="notification_channel_model_download_title">モデルのダウンロード</string>
+    <string name="notification_channel_model_download_desc">ローカル AI と OCR モデルのダウンロード進捗をバックグラウンドで表示します</string>
+    <string name="notification_model_download_title">モデルをダウンロード中</string>
+    <string name="notification_model_download_preparing">ダウンロードを準備中…</string>
+    <string name="notification_model_download_progress">%1$s • %2$d%%</string>
+    <string name="notification_model_download_multiple">%1$d 個のモデル • %2$d%%</string>
+    <string name="notification_model_download_complete_title">モデルのダウンロード完了</string>
+    <string name="notification_model_download_complete_msg">モデルをオフラインで使用できます。</string>
+    <string name="notification_model_download_failed_title">モデルのダウンロードに失敗しました</string>
+    <string name="notification_model_download_failed_msg">%1$s</string>
 </resources>

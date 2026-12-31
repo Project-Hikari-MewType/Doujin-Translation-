@@ -1,5 +1,6 @@
 package com.yuu18id.mangatranslator.ui.settings
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,8 @@ import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModelManager
 import com.yuu18id.mangatranslator.data.ml.ocr.chimahon.ChimahonOcrModelState
 import com.yuu18id.mangatranslator.data.translation.model.AiModelInfo
 import com.yuu18id.mangatranslator.data.translation.model.ModelFetcherService
+import com.yuu18id.mangatranslator.service.ModelDownloadService
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.yuu18id.mangatranslator.data.translation.prompt.LlmPromptConfig
 import com.yuu18id.mangatranslator.domain.model.Language
 import com.yuu18id.mangatranslator.domain.model.TranslationConfig
@@ -56,6 +59,7 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val settingsRepository: SettingsRepository,
     private val historyRepository: HistoryRepository,
     private val modelFetcherService: ModelFetcherService,
@@ -123,6 +127,7 @@ class SettingsViewModel @Inject constructor(
 
     fun downloadLocalModel(modelId: String) {
         localModelManager.startDownload(modelId)
+        ModelDownloadService.start(appContext)
     }
 
     fun deleteLocalModel(modelId: String) {
@@ -131,6 +136,7 @@ class SettingsViewModel @Inject constructor(
 
     fun downloadOcrModel(model: ChimahonOcrModel) {
         ocrModelManager.startDownload(model)
+        ModelDownloadService.start(appContext)
     }
 
     fun deleteOcrModel(model: ChimahonOcrModel) {

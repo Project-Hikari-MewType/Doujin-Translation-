@@ -276,4 +276,15 @@
     <string name="typeset_scan_added">已掃描 %1$d 行文字。</string>
     <string name="typeset_scan_reset_area">重設區域</string>
     <string name="typeset_scan_error">掃描失敗：%1$s</string>
+
+    <string name="notification_channel_model_download_title">模型下載</string>
+    <string name="notification_channel_model_download_desc">在背景顯示本地 AI 與 OCR 模型的下載進度</string>
+    <string name="notification_model_download_title">正在下載模型</string>
+    <string name="notification_model_download_preparing">正在準備下載…</string>
+    <string name="notification_model_download_progress">%1$s • %2$d%%</string>
+    <string name="notification_model_download_multiple">%1$d 個模型 • %2$d%%</string>
+    <string name="notification_model_download_complete_title">模型下載完成</string>
+    <string name="notification_model_download_complete_msg">模型已可供離線使用。</string>
+    <string name="notification_model_download_failed_title">模型下載失敗</string>
+    <string name="notification_model_download_failed_msg">%1$s</string>
 </resources>
