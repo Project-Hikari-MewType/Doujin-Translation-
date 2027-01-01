@@ -29,9 +29,10 @@ import javax.inject.Singleton
 
 /**
  * Local OCR bundles adapted from Chimahon's `chimahon-local-ocr`
- * (https://github.com/Chimahon/chimahon, GPLv3). The prebuilt native
- * libraries and model files are downloaded from `Chimahon/chimahon-local-models`
- * release v2.9 into app-private storage; nothing is bundled in the APK.
+ * (https://github.com/Chimahon/chimahon, GPLv3). Model weights are downloaded
+ * from `Chimahon/chimahon-local-models` release v2.9 into app-private storage.
+ * Native libraries are packaged in the APK jniLibs because Android 10+ cannot
+ * dlopen() shared libraries from writable app storage.
  */
 enum class ChimahonOcrModel(
     val dirName: String,
@@ -123,19 +124,14 @@ class ChimahonOcrModelManager @Inject constructor(
                 File(root, "manga_det_fp16.bin"),
                 File(root, "manga_rec_fp16.param"),
                 File(root, "manga_rec_fp16.bin"),
-                File(root, "ppocrv6_dict.txt"),
-                File(root, "lib/$resolvedAbi/libpaddle_ocr.so"),
-                File(root, "lib/$resolvedAbi/libomp.so"),
-                File(root, "lib/$resolvedAbi/libc++_shared.so")
+                File(root, "ppocrv6_dict.txt")
             )
             ChimahonOcrModel.SCREENAI -> listOf(
                 File(root, "lots_multiscript_v8_runner.binarypb"),
                 File(root, "lots_multiscript_v8_engine_patched.binarypb"),
                 File(root, "third_party/lens/line_detector/v688492737/gocr_group_rpn_text_detection_config_2024_q4.binarypb"),
                 File(root, "third_party/lens/line_recognition/v678672708/recognizer_jpan.tflite"),
-                File(root, "third_party/lens/line_recognition/v678672708/recognizer_jpan_lm.compact_fst.gz"),
-                File(root, "lib/$resolvedAbi/liblens_ondevice_engine_base.so"),
-                File(root, "lib/$resolvedAbi/liblens_ondevice_engine_play_ml.so")
+                File(root, "third_party/lens/line_recognition/v678672708/recognizer_jpan_lm.compact_fst.gz")
             )
         }
     }
@@ -269,6 +265,13 @@ class ChimahonOcrModelManager @Inject constructor(
                         val file = File(staging, name).canonicalFile
                         check(file == candidate || file.path.startsWith(candidate.path + File.separator)) {
                             "Arsip model berisi path tidak aman: $name"
+                        }
+                        if (name.startsWith("$expectedRoot/lib/")) {
+                            // Native libraries are bundled in the APK jniLibs;
+                            // skip them here so they are not stored redundantly
+                            // (and cannot be loaded from writable storage anyway).
+                            zip.closeEntry()
+                            continue
                         }
                         if (entry.isDirectory) {
                             file.mkdirs()

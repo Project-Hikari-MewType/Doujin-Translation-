@@ -107,13 +107,15 @@ class PaddleOcrEngine(
             return false
         }
         // Dependency order matters: STL + OpenMP first, engine last.
-        // Unlike ocrtest (APK-bundled .so via loadLibrary), the prebuilt libs
-        // live in downloaded storage, so they are loaded by absolute path.
+        // Android 10+ (API 29+) forbids dlopen() of libraries stored in the
+        // writable app home directory, so the prebuilt native libraries are
+        // packaged in the APK's jniLibs and loaded through the app classloader.
+        // libpaddle_cxx.so is Paddle's libc++_shared.so renamed/patch-SONAME'd
+        // so it does not collide with OpenCV's older libc++_shared.so.
         try {
-            val libDir = File(File(appContext.filesDir, MODEL_DIR), "lib/$abi")
-            System.load(File(libDir, "libc++_shared.so").absolutePath)
-            System.load(File(libDir, "libomp.so").absolutePath)
-            System.load(File(libDir, "libpaddle_ocr.so").absolutePath)
+            System.loadLibrary("paddle_cxx")
+            System.loadLibrary("omp")
+            System.loadLibrary("paddle_ocr")
             Log.i(TAG, "libpaddle_ocr.so loaded successfully")
         } catch (e: UnsatisfiedLinkError) {
             Log.e(TAG, "Failed to load libpaddle_ocr.so", e)

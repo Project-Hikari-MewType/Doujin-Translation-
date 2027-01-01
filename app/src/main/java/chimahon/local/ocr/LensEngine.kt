@@ -216,16 +216,18 @@ class LensEngine(private val context: Context) : com.yuu18id.mangatranslator.dat
 
         prepareAssets(destDir)
 
+        val abi = supportedAbi()
+        if (abi == null || abi != "arm64-v8a") {
+            Log.e(TAG, "Unsupported ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
+            return
+        }
         try {
+            // Android 10+ forbids loading .so files from writable app storage;
+            // the ScreenAI/Lens libraries are bundled in APK jniLibs instead.
+            System.loadLibrary("c++_shared")
             System.loadLibrary("lens_asset_init")
-            val abi = supportedAbi()
-            if (abi == null) {
-                Log.e(TAG, "Unsupported ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
-                return
-            }
-            val libDir = File(assetRoot, "lib/$abi")
-            System.load(File(libDir, "liblens_ondevice_engine_base.so").absolutePath)
-            System.load(File(libDir, "liblens_ondevice_engine_play_ml.so").absolutePath)
+            System.loadLibrary("lens_ondevice_engine_base")
+            System.loadLibrary("lens_ondevice_engine_play_ml")
         } catch (e: UnsatisfiedLinkError) {
             Log.e(TAG, "Failed to load native libraries", e)
             return
